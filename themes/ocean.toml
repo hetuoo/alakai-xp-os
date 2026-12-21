@@ -1,0 +1,189 @@
+# Alakai XP theme tokens: Ocean = under the sea. Deep teal to aqua title bars,
+# a pale aqua window body with dark text (the easiest to read of the new
+# themes), round bubble-glass buttons, a coral Start and close button and sandy
+# yellow selection. Reuses Friendly's glossy painter with its own [palette].
+name = "Ocean"
+id = "ocean"
+order = 6
+painter = "friendly"
+dark = false
+logo = "alakai-logo"
+accent = "#0B7E9C"
+description = "Under the sea: bubbles, coral, a friendly turtle and little fish."
+
+[font]
+family = "Nunito"
+title_family = "Nunito"
+size = 14
+min_size = 14
+title_size = 15
+start_label_style = "bold"
+
+[taskbar]
+height = 42
+bg = "#0B6E8C"
+fg = "#FFFFFF"
+tray_icon = 22
+
+[start]
+bg = "#FF6F61"
+fg = "#062A38"
+shape = "pill"
+
+[titlebar]
+height = 36
+bg = "#0B6E8C"
+fg = "#FFFFFF"
+close = "#FF6F61"
+buttons = "bubble"
+gradient_stop = 0.5     # aqua only along the top, deep teal behind the title text
+
+[window]
+frame_width = 3
+frame = "#0B6E8C"
+body = "#E9FBFF"
+base = "#FFFFFF"
+toolbar = "#D4F4FA"
+text = "#0A3A4A"
+outline = ""
+outline_width = 0
+shadow = "none"
+
+[menu]
+header = "#0B6E8C"
+footer = "#0B6E8C"
+right_column = "#D4F4FA"
+left_column = "#FFFFFF"
+selection = "#FFE08A"
+selection_fg = "#0A3A4A"
+
+[radius]
+button = 12
+window_top = 16
+window_bottom = 10
+menu_top = 18
+tile = 18
+
+[icons]
+set = "friendly"        # Friendly's drawings with a thin aqua edge
+rim = "#7FE3F0"
+rim_width = 1.0
+size = 48
+label = "pill"
+label_bg = "#063F52"
+label_bg_alpha = 0.7
+label_fg = "#FFFFFF"
+label_weight = "semibold"
+select = "box"
+
+[login]
+style = "card"
+bg = "#0B6E8C"
+fg = "#0A3A4A"
+card_bg = "#E9FBFF"
+card_border = "#1FB5C9"
+radius = 30
+tile_bg = "#FFFFFF"
+tile_border = "#A8E6F0"
+tile_selected = "#FFF3C4"
+tile_hover = "#F1FCFF"
+tile_radius = 18
+accent = "#FF6F61"
+pic_border = "#1FB5C9"
+line = "#A8E6F0"
+off_bg = "#0B6E8C"
+off_fg = "#FFFFFF"
+veil = "#0B6E8C"
+
+[startmenu]
+icon_big = 40
+icon_small = 28
+picture = 52
+left = 250
+right = 210
+allprograms_icon = 24
+footer_icon = 26
+
+[dialog]
+icon = 52
+width = 420
+round = true
+
+# colours for Friendly's glossy painter and CSS (see FRIENDLY_PALETTE in make-theme.py)
+[palette]
+frame_top = "#1FB5C9"
+frame_bot = "#0B6E8C"
+frame_edge = "#075468"
+frame_top_inactive = "#A8DCE6"
+frame_bot_inactive = "#7FB8C6"
+frame_edge_inactive = "#6FA3B0"
+close = "#FF6F61"
+close_inactive = "#E8AAA4"
+title_shadow = "#064B5F"
+title_shadow_inactive = "#5F98A6"
+on_bar = "#FFFFFF"
+hover = "#FFE08A"
+hover_fg = "#0A3A4A"
+focus = "rgba(11,126,156,0.6)"
+text = "#0A3A4A"
+btn_border = "#A8E6F0"
+btn_bot = "#E9FBFF"
+btn_shadow = "rgba(11,110,140,0.15)"
+tile_bot = "#EEFCFF"
+field_border = "#A8E6F0"
+go_light = "#2BA872"
+go = "#0F7F52"
+go_dark = "#0B6B45"
+go_border = "#095C3B"
+go_hover = "#34B47C"
+go_hover2 = "#13905E"
+btn_hover_bot = "#D4F4FA"
+btn_hover_border = "#5ED0E0"
+btn_active = "#BDEFF7"
+soft = "#D4F4FA"
+btn_active_shadow = "rgba(11,110,140,0.2)"
+disabled_fg = "#7E9CA6"
+disabled_bg = "#F1FBFD"
+accent = "#0B7E9C"
+check_border = "#7FD3E0"
+trough = "#D4F4FA"
+scale_trough = "#CDEFF5"
+scroll = "#A8DCE6"
+scroll_hover = "#6FC3D3"
+pane = "#D4F4FA"
+line = "#B8EAF2"
+tooltip_bg = "#0A3A4A"
+bar0 = "#7FE3F0"
+bar1 = "#2FC0D4"
+bar2 = "#1FA9C0"
+bar3 = "#1595B0"
+bar4 = "#0B7E9C"
+bar5 = "#0A7390"
+bar6 = "#086580"
+task_on_top = "rgba(4,50,64,0.45)"
+task_on_bot = "rgba(4,50,64,0.25)"
+gold = "#FFE08A"
+tray = "rgba(0,40,55,0.22)"
+menu_border = "#0B6E8C"
+head0 = "#1FB5C9"
+head1 = "#0B7E9C"
+head2 = "#0B728F"
+head3 = "#0B6E8C"
+head_shadow = "rgba(4,50,64,0.5)"
+rule0 = "#FFE08A"
+rule1 = "#FF9F7A"
+rule2 = "#FF6F61"
+menu_right = "#D4F4FA"
+menu_right_fg = "#075468"
+menu_sep = "#B8EAF2"
+foot0 = "#0B7E9C"
+foot1 = "#0B6E8C"
+dialog_body = "#E9FBFF"
+tile_shadow = "rgba(11,110,140,0.10)"
+heading = "#0B6E8C"
+taskpane_top = "#D4F4FA"
+taskpane_bot = "#B8EAF2"
+
+[wallpaper]
+name = "Coral Reef"
+file = "coral-reef.png"

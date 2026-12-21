@@ -1,0 +1,195 @@
+# Alakai XP theme tokens: Galaxy = a trip through deep space. Near-black indigo,
+# title bars like a spaceship panel (purple-to-blue band, two rivet dots at each
+# end), a rocket-flame orange Start button and gold selection. Reuses Friendly's
+# glossy painter with its own [palette] colours.
+name = "Galaxy"
+id = "galaxy"
+order = 5
+painter = "friendly"
+dark = true
+logo = "alakai-logo-future"     # white outline shows on the dark taskbar
+accent = "#FFD166"
+description = "A trip through deep space: a ringed planet, a little rocket and twinkly stars."
+
+[font]
+family = "Nunito"
+title_family = "Nunito"
+size = 14
+min_size = 14
+title_size = 15
+start_label_style = "bold"
+
+[taskbar]
+height = 42
+bg = "#0D0B26"
+fg = "#FFFFFF"
+tray_icon = 22
+
+[start]
+bg = "#FF9F1C"
+fg = "#1A1745"
+shape = "pill"
+
+[titlebar]
+height = 36
+bg = "#4F4AE6"
+fg = "#FFFFFF"
+close = "#FF6B5E"
+rivets = "#C9B6FF"
+
+[window]
+frame_width = 3
+frame = "#2F4FD8"
+body = "#1A1745"
+base = "#0D0B26"
+toolbar = "#221E57"
+text = "#EDEBFF"
+outline = ""
+outline_width = 0
+shadow = "none"
+
+[menu]
+header = "#2F4FD8"
+footer = "#0D0B26"
+right_column = "#221E57"
+left_column = "#1A1745"
+selection = "#FFD166"
+selection_fg = "#1A1745"
+
+[radius]
+button = 10
+window_top = 14
+window_bottom = 10
+menu_top = 18
+tile = 18
+
+[icons]
+set = "friendly"        # Friendly's drawings ...
+rim = "#E8E4FF"         # ... with a soft light outline so they stand out on dark
+rim_width = 1.2
+size = 48
+label = "pill"
+label_bg = "#0D0B26"
+label_bg_alpha = 0.75
+label_fg = "#FFFFFF"
+label_weight = "semibold"
+select = "box"
+
+[login]
+style = "card"
+bg = "#0D0B26"
+fg = "#EDEBFF"
+card_bg = "#1A1745"
+card_border = "#7B5CFF"
+radius = 30
+tile_bg = "#221E57"
+tile_border = "#3D3680"
+tile_selected = "#2E2870"
+tile_hover = "#27225F"
+tile_radius = 18
+accent = "#FFD166"
+pic_border = "#FF9F1C"
+line = "#7B5CFF"
+off_bg = "#0D0B26"
+off_fg = "#FFFFFF"
+off_border = "#7B5CFF"
+veil = "#0D0B26"
+
+[startmenu]
+icon_big = 40
+icon_small = 28
+picture = 52
+left = 250
+right = 210
+allprograms_icon = 24
+footer_icon = 26
+
+[dialog]
+icon = 52
+width = 420
+round = true
+
+# colours for Friendly's glossy painter and CSS (see FRIENDLY_PALETTE in make-theme.py)
+[palette]
+frame_top = "#6A4BF0"
+frame_bot = "#2F4FD8"
+frame_edge = "#120F35"
+frame_top_inactive = "#3D3680"
+frame_bot_inactive = "#2E2870"
+frame_edge_inactive = "#120F35"
+close = "#FF6B5E"
+close_inactive = "#8C5A6E"
+title_shadow = "#1A1745"
+title_shadow_inactive = "#1A1745"
+title_fg_inactive = "#C9C3F0"
+on_bar = "#FFFFFF"
+hover = "#FFD166"
+hover_fg = "#1A1745"
+focus = "rgba(255,209,102,0.7)"
+text = "#EDEBFF"
+btn_border = "#3D3680"
+surface = "#221E57"
+btn_bot = "#1A1745"
+btn_shadow = "rgba(0,0,0,0.3)"
+tile_bot = "#1A1745"
+field_border = "#4A4396"
+go_light = "#FFC266"
+go = "#FF9F1C"
+go_dark = "#E58600"
+go_border = "#C77400"
+go_hover = "#FFD08A"
+go_hover2 = "#FFAE3D"
+go_text_shadow = "rgba(0,0,0,0)"
+on_accent = "#1A1745"
+btn_hover_bot = "#2E2870"
+btn_hover_border = "#7B5CFF"
+btn_active = "#2E2870"
+soft = "#2E2870"
+btn_active_shadow = "rgba(0,0,0,0.35)"
+disabled_fg = "#8C86C0"
+disabled_bg = "#1A1745"
+accent = "#7B5CFF"
+check_border = "#7B5CFF"
+trough = "#2E2870"
+scale_trough = "#2E2870"
+slider_shadow = "rgba(0,0,0,0.4)"
+scroll = "#4A4396"
+scroll_hover = "#7B5CFF"
+pane = "#15123A"
+line = "#3D3680"
+tooltip_bg = "#EDEBFF"
+tooltip_fg = "#1A1745"
+bar0 = "#4A4396"
+bar1 = "#262163"
+bar2 = "#1A1745"
+bar3 = "#151236"
+bar4 = "#100D2C"
+bar5 = "#0D0B26"
+bar6 = "#0A0820"
+task_on_top = "rgba(123,92,255,0.45)"
+task_on_bot = "rgba(123,92,255,0.25)"
+gold = "#FFD166"
+tray = "rgba(0,0,0,0.3)"
+menu_border = "#7B5CFF"
+head0 = "#8B6BFF"
+head1 = "#6A4BF0"
+head2 = "#4F4AE6"
+head3 = "#2F4FD8"
+head_shadow = "rgba(0,0,0,0.45)"
+rule0 = "#FFD166"
+rule1 = "#FF9F1C"
+rule2 = "#FF5D8F"
+menu_right = "#221E57"
+menu_right_fg = "#FFD166"
+menu_sep = "#3D3680"
+foot0 = "#262163"
+foot1 = "#0D0B26"
+dialog_body = "#1A1745"
+tile_shadow = "rgba(0,0,0,0.3)"
+heading = "#FFD166"
+taskpane_top = "#221E57"
+taskpane_bot = "#1A1745"
+
+[wallpaper]
+name = "Ringed Planet"
+file = "ringed-planet.png"

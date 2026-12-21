@@ -1,0 +1,198 @@
+# Alakai XP theme tokens: Future = a neon city at night. Dark navy glass, thin
+# electric cyan edges, purple and hot pink. Every glow is a static coloured
+# line drawn into the pictures: no compositor, no transparency, no animation.
+name = "Future"
+id = "future"
+order = 4
+painter = "neon"
+dark = true
+logo = "alakai-logo-future"     # white outline, so the A shows on the dark taskbar
+accent = "#22E4FF"
+description = "A neon city at night: glowing cyan lines, a synthwave sun and a light grid."
+
+[font]
+family = "Exo 2"
+title_family = "Exo 2"
+size = 15
+min_size = 14
+title_size = 16
+start_label_style = "bold"
+
+[taskbar]
+height = 44
+bg = "#0B1020"
+fg = "#E6F7FF"
+line = "#22E4FF"        # the cyan line along the top
+tray_icon = 22
+
+[start]
+bg = "#22E4FF"
+bg2 = "#9B85FF"         # cyan to purple
+fg = "#0B1020"
+outline = "#E6FBFF"
+shape = "rounded"
+
+[titlebar]
+height = 36
+bg = "#121A33"
+bg_inactive = "#0F1630"
+fg = "#E6F7FF"
+fg_inactive = "#8EA0C8"
+close = "#FF3D7F"
+line = "#7B5CFF"
+
+[window]
+frame_width = 3
+frame = "#22E4FF"
+frame_inactive = "#2B3A6B"
+body = "#121A33"
+base = "#0B1020"
+toolbar = "#182346"
+text = "#E6EEFF"
+outline = ""
+outline_width = 0
+shadow = "none"
+
+[menu]
+header = "#182346"
+footer = "#0B1020"
+right_column = "#182346"
+left_column = "#121A33"
+selection = "#22E4FF"
+selection_fg = "#0B1020"
+
+[radius]
+button = 6
+window_top = 8
+window_bottom = 4
+menu_top = 10
+tile = 10
+
+[icons]
+set = "neon"
+size = 48
+label = "pill"
+label_bg = "#0B1020"
+label_bg_alpha = 0.85
+label_fg = "#FFFFFF"
+label_edge = "#22E4FF"
+label_weight = "semibold"
+select = "box"
+
+[login]
+style = "card"
+bg = "#0B1020"
+fg = "#E6EEFF"
+card_bg = "#121A33"
+card_border = "#22E4FF"
+radius = 12
+tile_bg = "#182346"
+tile_border = "#2B3A6B"
+tile_selected = "#1F2E5C"
+tile_hover = "#1B2850"
+tile_radius = 10
+accent = "#22E4FF"
+pic_border = "#FF3D7F"
+line = "#7B5CFF"
+off_bg = "#0B1020"
+off_fg = "#FFFFFF"
+off_border = "#FF3D7F"
+veil = "#0B1020"
+
+[startmenu]
+icon_big = 40
+icon_small = 28
+picture = 52
+left = 250
+right = 210
+allprograms_icon = 24
+footer_icon = 26
+
+[dialog]
+icon = 52
+width = 420
+round = true
+
+# colours for the shared glossy CSS template (see FRIENDLY_PALETTE in make-theme.py)
+[palette]
+on_bar = "#E6F7FF"
+hover = "#22E4FF"
+hover_fg = "#0B1020"
+focus = "rgba(34,228,255,0.7)"
+text = "#E6EEFF"
+btn_border = "#2B3A6B"
+surface = "#182346"
+btn_bot = "#141D3D"
+btn_shadow = "rgba(0,0,0,0.3)"
+tile_bot = "#141D3D"
+field_border = "#2B3A6B"
+go_light = "#5FF0FF"
+go = "#22E4FF"
+go_dark = "#14B8D0"
+go_border = "#22E4FF"
+go_hover = "#7FF4FF"
+go_hover2 = "#3CE8FF"
+go_text_shadow = "rgba(0,0,0,0)"
+on_accent = "#0B1020"
+btn_hover_bot = "#1B2850"
+btn_hover_border = "#22E4FF"
+btn_active = "#0F1630"
+soft = "#1B2850"
+btn_active_shadow = "rgba(0,0,0,0.4)"
+disabled_fg = "#6B7AA8"
+disabled_bg = "#121A33"
+danger_border = "#FF3D7F"
+danger_light = "#FF6B9A"
+danger = "#E02E68"
+accent = "#22E4FF"
+check_border = "#22E4FF"
+trough = "#0B1020"
+scale_trough = "#0B1020"
+slider_shadow = "rgba(0,0,0,0.4)"
+scroll = "#2B3A6B"
+scroll_hover = "#22E4FF"
+pane = "#0F1630"
+line = "#2B3A6B"
+tooltip_bg = "#E6F7FF"
+tooltip_fg = "#0B1020"
+bar0 = "#0B1020"
+bar1 = "#0B1020"
+bar2 = "#0B1020"
+bar3 = "#0B1020"
+bar4 = "#0B1020"
+bar5 = "#0B1020"
+bar6 = "#0B1020"
+task_top = "rgba(34,228,255,0.10)"
+task_bot = "rgba(34,228,255,0.04)"
+task_border = "rgba(34,228,255,0.5)"
+task_hover_top = "rgba(34,228,255,0.2)"
+task_hover_bot = "rgba(34,228,255,0.1)"
+task_on_top = "rgba(123,92,255,0.45)"
+task_on_bot = "rgba(123,92,255,0.25)"
+task_on_border = "rgba(34,228,255,0.6)"
+gold = "#22E4FF"
+tray = "#121A33"
+menu_border = "#22E4FF"
+head0 = "#182346"
+head1 = "#182346"
+head2 = "#182346"
+head3 = "#182346"
+head_shadow = "rgba(0,0,0,0)"
+rule0 = "#22E4FF"
+rule1 = "#7B5CFF"
+rule2 = "#FF3D7F"
+menu_right = "#182346"
+menu_right_fg = "#9FF3FF"
+menu_sep = "#2B3A6B"
+foot0 = "#0B1020"
+foot1 = "#0B1020"
+glass_hover = "rgba(34,228,255,0.2)"
+dialog_body = "#121A33"
+tile_shadow = "rgba(0,0,0,0.3)"
+heading = "#22E4FF"
+taskpane_top = "#0F1630"
+taskpane_bot = "#0B1020"
+
+[wallpaper]
+name = "Neon Ribbons"
+file = "neon-ribbons.png"

@@ -20,6 +20,9 @@ CSS; the token file holds the colours and sizes they share with the shell.
   classic   the XP "Luna" blue look, as close to the real thing as we can draw it
   friendly  glossy sky-blue glass, round jelly buttons
   cartoon   comic stickers: ink outlines, hard shadows, halftone dots
+  neon      a neon city at night: dark glass, thin cyan edges, hot pink close
+A theme picks its painter with the painter token, so a new theme can reuse one
+(Galaxy and Ocean reuse friendly with their own [palette] colours).
 No compositor is needed: corners are shaped from the PNG alpha by xfwm4 and the
 Cartoon hard shadow is opaque pixels in the frame.
 """
@@ -68,7 +71,7 @@ class Geo:
         self.CL = max(self.R, self.B) + 2
         self.CB = max(self.Rb, self.B)
         # title buttons: (size, gap before it, right margin)
-        self.btn = {"classic": (21, 2, 5), "friendly": (24, 6, 8), "cartoon": (28, 6, 8)}[self.painter]
+        self.btn = {"classic": (21, 2, 5), "friendly": (24, 6, 8), "cartoon": (28, 6, 8), "neon": (26, 5, 8)}[self.painter]
         self.btn = tuple(self.p(v) for v in self.btn)
 
     def p(self, v):
@@ -90,6 +93,9 @@ FRIENDLY_PALETTE = {
     "title_shadow_inactive": "#9FB3D6",
     "title_fg_inactive": "#FFFFFF",
     # GTK CSS (FRIENDLY_CSS)
+    "on_bar": "#FFFFFF",        # text on the taskbar, Start menu header/footer, dialog head
+    "hover": "#2F7DF0",         # menu and Start menu hover
+    "hover_fg": "#FFFFFF",
     "focus": "rgba(47,125,240,0.6)",
     "text": "#1F2D46",
     "btn_border": "#BCD0EE",
@@ -225,7 +231,8 @@ def frame_friendly(g, cr, active):
     src(cr, edge)
     cr.fill()
     rounded(cr, 1, 1, W - 2, H - 2, R - 1, Rb - 1)
-    cr.set_source(vgrad(0, H, [(0, top), (T / H, bot), (1, bot)]))
+    stop = g.t["titlebar"].get("gradient_stop", 1.0)       # where the title reaches its bottom colour
+    cr.set_source(vgrad(0, H, [(0, top), (T * stop / H, bot), (1, bot)]))
     cr.fill()
     # glass shine over the top half of the title
     cr.save()
@@ -287,7 +294,33 @@ def frame_cartoon(g, cr, active):
         cr.stroke()
 
 
-FRAMES = {"classic": frame_classic, "friendly": frame_friendly, "cartoon": frame_cartoon}
+def frame_neon(g, cr, active):
+    """Dark glass with a thin electric edge; a cyan line under the title."""
+    W, H, T, B, R, Rb, t = g.W, g.H, g.T, g.B, g.R, g.Rb, g.t
+    edge = t["window"]["frame"] if active else t["window"].get("frame_inactive", "#2B3A6B")
+    rounded(cr, 0, 0, W, H, R, Rb)
+    src(cr, edge)
+    cr.fill()
+    rounded(cr, 1, 1, W - 2, H - 2, R - 1, max(0, Rb - 1))
+    src(cr, t["titlebar"]["bg"] if active else t["titlebar"].get("bg_inactive", "#0F1630"))
+    cr.fill()
+    # a faint lighter band on the top of the title: static, no glow effect
+    cr.save()
+    rounded(cr, 1, 1, W - 2, H - 2, R - 1, max(0, Rb - 1))
+    cr.clip()
+    cr.set_source(vgrad(1, T, [(0, "#FFFFFF", 0.10 if active else 0.04), (0.5, "#FFFFFF", 0.0)]))
+    cr.rectangle(0, 0, W, T)
+    cr.fill()
+    cr.restore()
+    src(cr, t["titlebar"].get("line", edge) if active else edge)
+    cr.rectangle(B - 1, T - max(1, g.p(1)), W - 2 * B + 2, max(1, g.p(1)))
+    cr.fill()
+    src(cr, t["window"]["body"])
+    cr.rectangle(B, T, W - 2 * B, H - T - B)
+    cr.fill()
+
+
+FRAMES = {"classic": frame_classic, "friendly": frame_friendly, "cartoon": frame_cartoon, "neon": frame_neon}
 
 
 def draw_window(g, active):
@@ -479,7 +512,31 @@ def button_cartoon(g, cr, kind, state, active, x, y, n):
     glyph(cr, kind, bx + (bw - gs) / 2, by + (bw - gs) / 2 + g.p(1), gs, g.p(3), INK, cairo.LINE_CAP_ROUND)
 
 
-BUTTONS = {"classic": button_classic, "friendly": button_friendly, "cartoon": button_cartoon}
+def button_neon(g, cr, kind, state, active, x, y, n):
+    """Rounded squares: dark glass with a cyan edge; the close button is hot pink."""
+    t = g.t
+    cyan, navy = t["window"]["frame"], t["window"].get("base", "#0B1020")
+    r = g.p(5)
+    if kind == "close":
+        fill = t["titlebar"]["close"] if active else mix(t["titlebar"]["close"], "#121A33", 0.6)
+        fill = {"normal": fill, "prelight": lighten(fill, 0.2), "pressed": darken(fill, 0.2)}[state]
+        rrect(cr, x + 0.5, y + 0.5, n - 1, n - 1, r)
+        src(cr, fill)
+        cr.fill()
+        ink = navy
+    else:
+        rrect(cr, x + 0.5, y + 0.5, n - 1, n - 1, r)
+        src(cr, {"normal": "#182346", "prelight": "#22305E", "pressed": "#0F1630"}[state])
+        cr.fill_preserve()
+        src(cr, cyan if active else "#2B3A6B")
+        cr.set_line_width(1)
+        cr.stroke()
+        ink = cyan if active else "#6B7AA8"
+    gs = n * 0.36
+    glyph(cr, kind, x + (n - gs) / 2, y + (n - gs) / 2, gs, max(1.6, g.p(1.8)), ink, cairo.LINE_CAP_ROUND)
+
+
+BUTTONS = {"classic": button_classic, "friendly": button_friendly, "cartoon": button_cartoon, "neon": button_neon}
 
 
 def write_buttons(g, d, suf, active, title_bg):
@@ -518,8 +575,9 @@ def write_xfwm4(t, s, d):
     fg = t["titlebar"]["fg"]
     P = palette(t)
     shadow = {"classic": ("true", "#0F1089", "#7F97D6"), "friendly": ("true", P["title_shadow"], P["title_shadow_inactive"]),
-              "cartoon": ("false", INK, INK)}[g.painter]
-    inactive_fg = {"classic": "#D8E4F8", "friendly": P["title_fg_inactive"], "cartoon": "#6B6578"}[g.painter]
+              "cartoon": ("false", INK, INK), "neon": ("false", "#0B1020", "#0B1020")}[g.painter]
+    inactive_fg = {"classic": "#D8E4F8", "friendly": P["title_fg_inactive"], "cartoon": "#6B6578",
+                   "neon": t["titlebar"].get("fg_inactive", "#8EA0C8")}[g.painter]
     with open(os.path.join(d, "themerc"), "w") as fh:
         fh.write(f"""# Alakai XP {t['name']} (generated by tools/make-theme.py; do not edit)
 active_text_color={fg}
@@ -551,11 +609,11 @@ def start_button(t, s, path, state, logo_png):
     h = g.p(t["taskbar"]["height"])
     f = t["font"]
     italic = "italic" in f["start_label_style"]
-    px = g.p({"classic": 18, "friendly": 17, "cartoon": 19}[g.painter])
+    px = g.p({"classic": 18, "friendly": 17, "cartoon": 19, "neon": 17}[g.painter])
     ext = text_size(f["family"] if g.painter != "classic" else "PT Sans", px, "start", True, italic)
-    logo = g.p({"classic": 20, "friendly": 22, "cartoon": 24}[g.painter])
+    logo = g.p({"classic": 20, "friendly": 22, "cartoon": 24, "neon": 22}[g.painter])
     pad, gap = g.p(9), g.p(6)
-    tail = {"classic": g.p(20), "friendly": g.p(14), "cartoon": g.p(16)}[g.painter]
+    tail = {"classic": g.p(20), "friendly": g.p(14), "cartoon": g.p(16), "neon": g.p(14)}[g.painter]
     w = pad + logo + gap + math.ceil(ext.x_advance) + tail
     sh = g.p(3) if g.painter == "cartoon" else 0
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w + sh, h)
@@ -603,6 +661,22 @@ def start_button(t, s, path, state, logo_png):
         cr.set_line_width(1)
         cr.stroke()
         gloss(cr, 3, m + 1, w - 6, bh - 2, (bh - 2) / 2, 0.55, 0.1, 0.5)
+    elif g.painter == "neon":   # cyan-to-purple glass with a crisp light outline
+        m = g.p(5)
+        bh = h - 2 * m
+        a, b = t["start"]["bg"], t["start"].get("bg2", t["start"]["bg"])
+        rrect(cr, 1.5, m + 0.5, w - 3, bh - 1, g.p(8))
+        lg = cairo.LinearGradient(0, 0, w, 0)
+        lg.add_color_stop_rgb(0, *rgb(bright(a, k)))
+        lg.add_color_stop_rgb(1, *rgb(bright(b, k)))
+        cr.set_source(lg)
+        cr.fill_preserve()
+        src(cr, t["start"].get("outline", "#E6FBFF"))
+        cr.set_line_width(max(1.5, g.p(1.5)))
+        cr.stroke()
+        src(cr, "#FFFFFF", 0.22)
+        rrect(cr, 4, m + 3, w - 8, bh * 0.38, g.p(5))
+        cr.fill()
     else:  # cartoon sticker
         m = g.p(6)
         bh = h - 2 * m - sh
@@ -635,7 +709,7 @@ def start_button(t, s, path, state, logo_png):
     cr.set_font_size(px)
     x = pad + logo + gap + (dy if g.painter == "cartoon" else 0)
     y = (h - sh) / 2 - (ext.y_bearing + ext.height / 2) + dy
-    if g.painter != "cartoon":
+    if g.painter not in ("cartoon", "neon"):
         src(cr, "#000000", 0.5 if g.painter == "classic" else 0.3)
         cr.move_to(x + 1, y + 1)
         cr.show_text("start")
@@ -940,10 +1014,10 @@ scrollbar slider:hover { background: @@scroll_hover@@; }
 
 menubar, .menubar { background: @@pane@@; padding: 2px; }
 menubar > menuitem { padding: 4px 12px; border-radius: 8px; }
-menubar > menuitem:hover { background: @@accent@@; color: @@on_accent@@; }
+menubar > menuitem:hover { background: @@hover@@; color: @@hover_fg@@; }
 menu, .menu, .context-menu { background: @@surface@@; color: @@text@@; border: 1px solid @@btn_border@@; border-radius: 12px; padding: 6px; }
 menu menuitem, .menu menuitem { min-height: 30px; padding: 2px 14px; border-radius: 8px; }
-menu menuitem:hover, .menu menuitem:hover { background: @@accent@@; color: @@on_accent@@; }
+menu menuitem:hover, .menu menuitem:hover { background: @@hover@@; color: @@hover_fg@@; }
 popover, popover.background { background: @@surface@@; border: 1px solid @@btn_border@@; border-radius: 14px; }
 toolbar, .toolbar, headerbar, .titlebar, actionbar, statusbar, .primary-toolbar {
   background: @@pane@@; color: @@text@@; border-color: @@line@@; box-shadow: none;
@@ -959,10 +1033,10 @@ frame > border { border: 1px solid @@line@@; border-radius: 12px; }
 /* ---------------- taskbar: glossy blue glass */
 .xfce4-panel.background, #XfcePanelWindow {
   background-image: linear-gradient(to bottom, @@bar0@@ 0, @@bar1@@ 3%, @@bar2@@ 12%, @@bar3@@ 48%, @@bar4@@ 52%, @@bar5@@ 90%, @@bar6@@);
-  border: none; color: @@on_accent@@;
+  border: none; color: @@on_bar@@;
 }
 .xfce4-panel button { min-height: 0; min-width: 0; box-shadow: none; border: none; background: transparent; background-image: none; }
-.xfce4-panel button, .xfce4-panel label { color: @@on_accent@@; }
+.xfce4-panel button, .xfce4-panel label { color: @@on_bar@@; }
 #tasklist-2 button {
   margin: 5px 3px; padding: 0 12px; min-width: 170px; border-radius: 10px;
   background-image: linear-gradient(to bottom, @@task_top@@, @@task_bot@@);
@@ -971,18 +1045,18 @@ frame > border { border: 1px solid @@line@@; border-radius: 12px; }
 #tasklist-2 button:hover { background-image: linear-gradient(to bottom, @@task_hover_top@@, @@task_hover_bot@@); }
 #tasklist-2 button:checked { background-image: linear-gradient(to bottom, @@task_on_top@@, @@task_on_bot@@);
   border-color: @@task_on_border@@; box-shadow: inset 0 -3px @@gold@@; }
-#tasklist-2 button label { color: @@on_accent@@; font-weight: bold; }
+#tasklist-2 button label { color: @@on_bar@@; font-weight: bold; }
 #systray-4 > *, #pulseaudio-5 > *, #power-manager-plugin-6 button, #clock-7 > * { background: @@tray@@; }
 #systray-4 > * { border-radius: 12px 0 0 12px; padding-left: 10px; margin: 5px 0 5px 6px; }
 #pulseaudio-5 > *, #power-manager-plugin-6 button { margin: 5px 0; border-radius: 0; padding: 0 4px; }
 #clock-7 > * { border-radius: 0 12px 12px 0; margin: 5px 6px 5px 0; }
-#clock-7 label, #clock-7 button { color: @@on_accent@@; padding: 0 10px; font-weight: bold; }
+#clock-7 label, #clock-7 button { color: @@on_bar@@; padding: 0 10px; font-weight: bold; }
 
 /* ---------------- Start menu */
 .alakai-start { background: @@surface@@; border: 1px solid @@menu_border@@; border-radius: 18px 18px 0 0; }
 .alakai-start-header { padding: 12px 14px; border-radius: 17px 17px 0 0;
   background-image: linear-gradient(to bottom, @@head0@@, @@head1@@ 45%, @@head2@@ 55%, @@head3@@); }
-.alakai-start-header label { color: @@on_accent@@; font-weight: 800; font-size: 19px; text-shadow: 0 1px @@head_shadow@@; }
+.alakai-start-header label { color: @@on_bar@@; font-weight: 800; font-size: 19px; text-shadow: 0 1px @@head_shadow@@; }
 .alakai-start-picture { border: 3px solid @@on_accent@@; border-radius: 999px; background: @@surface@@; }
 .alakai-start-rule { min-height: 3px; background-image: linear-gradient(to right, @@rule0@@, @@rule1@@, @@rule2@@); }
 .alakai-start-left { background: @@surface@@; padding: 8px 4px; }
@@ -990,19 +1064,19 @@ frame > border { border: 1px solid @@line@@; border-radius: 12px; }
 .alakai-start button { border: none; background: transparent; background-image: none; box-shadow: none; padding: 5px 10px; border-radius: 12px; min-height: 0; }
 .alakai-start button label { color: @@text@@; }
 .alakai-start-right button label { color: @@menu_right_fg@@; font-weight: bold; }
-.alakai-start-left button:hover, .alakai-start-right button:hover { background: @@accent@@; }
-.alakai-start-left button:hover label, .alakai-start-right button:hover label { color: @@on_accent@@; }
+.alakai-start-left button:hover, .alakai-start-right button:hover { background: @@hover@@; }
+.alakai-start-left button:hover label, .alakai-start-right button:hover label { color: @@hover_fg@@; }
 .alakai-start .alakai-sep { background: @@menu_sep@@; min-height: 2px; margin: 6px 12px; border-radius: 2px; }
 .alakai-start .alakai-allprograms { background: @@pane@@; }
 .alakai-start .alakai-allprograms label { font-weight: bold; }
 .alakai-start-footer { padding: 8px 10px; background-image: linear-gradient(to bottom, @@foot0@@, @@foot1@@); }
 .alakai-start-footer button { background: transparent; background-image: none; border: none; box-shadow: none; border-radius: 12px; padding: 4px 10px; }
 .alakai-start-footer button:hover { background: @@glass_hover@@; }
-.alakai-start-footer button label { color: @@on_accent@@; font-weight: bold; }
+.alakai-start-footer button label { color: @@on_bar@@; font-weight: bold; }
 
 .alakai-xpdialog { background: @@surface@@; border: 2px solid @@accent@@; border-radius: 16px; }
 .alakai-xpdialog-head { border-radius: 14px 14px 0 0; padding: 14px 18px; background-image: linear-gradient(to bottom, @@head0@@, @@head2@@); }
-.alakai-xpdialog-head label { color: @@on_accent@@; font-size: 20px; font-weight: 800; }
+.alakai-xpdialog-head label { color: @@on_bar@@; font-size: 20px; font-weight: 800; }
 .alakai-xpdialog-body { padding: 24px 20px; background: @@dialog_body@@; }
 .alakai-xpdialog-body button { border-radius: 18px; background-image: linear-gradient(@@surface@@, @@btn_bot@@); }
 .alakai-xpdialog-foot { padding: 10px 18px; background: @@pane@@; border-radius: 0 0 14px 14px; }
@@ -1158,7 +1232,47 @@ button.alakai-tile:active {{ box-shadow: none; }}
 """
 
 
-CSS = {"classic": css_classic, "friendly": css_friendly, "cartoon": css_cartoon}
+def css_neon(t):
+    """Future: the glossy template with the theme's dark palette, then flatter,
+    squarer shapes and thin electric lines. Every line is a static colour."""
+    line = t["taskbar"].get("line", "#22E4FF")
+    bg = t["taskbar"]["bg"]
+    edge = t["window"]["frame"]
+    r = t["radius"]
+    return css_friendly(t) + f"""
+/* ---------------- Future: flat dark glass, thin electric edges */
+* {{ -gtk-outline-radius: {r['button']}px; }}
+button, entry, spinbutton:not(.vertical) {{ border-radius: {r['button']}px; }}
+button:hover {{ border-color: {edge}; }}
+menu, .menu, .context-menu {{ border-radius: {r['button'] + 2}px; border-color: {edge}; }}
+menu menuitem, .menu menuitem, menubar > menuitem, placessidebar row {{ border-radius: {r['button']}px; }}
+popover, popover.background {{ border-radius: {r['button'] + 2}px; border-color: {edge}; }}
+notebook > header tab {{ border-radius: {r['button']}px {r['button']}px 0 0; }}
+frame > border {{ border-radius: {r['button']}px; }}
+.xfce4-panel.background, #XfcePanelWindow {{
+  background-image: linear-gradient(to bottom, {line} 0px, {line} 2px, {bg} 2px, {bg} 100%);
+}}
+#tasklist-2 button {{ border-radius: {r['button']}px; background-image: none; background-color: #121A33; border: 1px solid #2B3A6B; }}
+#tasklist-2 button:hover {{ background-image: none; background-color: #182346; border-color: {edge}; }}
+#tasklist-2 button:checked {{ background-image: none; background-color: #182346; border-color: {edge}; box-shadow: inset 0 -2px {edge}; }}
+#systray-4 > * {{ border-radius: {r['button']}px 0 0 {r['button']}px; }}
+#clock-7 > * {{ border-radius: 0 {r['button']}px {r['button']}px 0; }}
+.alakai-start {{ border-color: {edge}; border-radius: {r['menu_top']}px {r['menu_top']}px 0 0; }}
+.alakai-start-header {{ border-radius: {r['menu_top'] - 1}px {r['menu_top'] - 1}px 0 0; background-image: none; background-color: {t['menu']['header']}; }}
+.alakai-start-footer {{ background-image: none; background-color: {t['menu']['footer']}; border-top: 1px solid {edge}; }}
+.alakai-start button {{ border-radius: {r['button']}px; }}
+.alakai-start .alakai-sep {{ min-height: 1px; background: #2B3A6B; }}
+.alakai-xpdialog {{ border-radius: {r['tile']}px; border: 1px solid {edge}; }}
+.alakai-xpdialog-head {{ border-radius: {r['tile'] - 1}px {r['tile'] - 1}px 0 0; background-image: none; background-color: {t['menu']['header']}; border-bottom: 1px solid {edge}; }}
+.alakai-xpdialog-foot {{ border-radius: 0 0 {r['tile'] - 1}px {r['tile'] - 1}px; }}
+.alakai-xpdialog-body button {{ border-radius: {r['tile']}px; }}
+.alakai-tile {{ border-radius: {r['tile']}px; border-color: #2B3A6B; }}
+.alakai-taskbox {{ border-radius: {r['tile']}px; border: 1px solid #2B3A6B; }}
+progressbar trough, progressbar progress {{ border-radius: 3px; }}
+"""
+
+
+CSS = {"classic": css_classic, "friendly": css_friendly, "cartoon": css_cartoon, "neon": css_neon}
 
 
 def gtk2rc(t):

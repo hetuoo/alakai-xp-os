@@ -217,9 +217,15 @@ class Desktop(Gtk.Window):
             else:
                 cr.set_source_rgba(*rgb(t["icons"]["label_bg"]), t["icons"].get("label_bg_alpha", 0.55))
             self.round_rect(cr, left - pad, ly - ui.px(1, s), tw + 2 * pad, th + ui.px(3, s), (th + ui.px(3, s)) / 2)
-            cr.fill()
+            if t["icons"].get("label_edge"):        # Future: a thin cyan edge
+                cr.fill_preserve()
+                cr.set_source_rgb(*rgb(t["icons"]["label_edge"]))
+                cr.set_line_width(max(1, ui.px(1, s)))
+                cr.stroke()
+            else:
+                cr.fill()
             cr.restore()
-            fg = t["icons"].get("label_fg", "#FFFFFF")
+            fg = t["menu"]["selection_fg"] if sel else t["icons"].get("label_fg", "#FFFFFF")
         elif style == "sticker":                    # Cartoon: white sticker, ink rim, hard shadow
             pad, lw, sh = ui.px(7, s), max(2, ui.px(2.5, s)), ui.px(3, s)
             bx, by, bw, bh = left - pad, ly - ui.px(2, s), tw + 2 * pad, th + ui.px(4, s)

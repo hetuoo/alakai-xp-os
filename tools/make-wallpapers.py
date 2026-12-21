@@ -11,6 +11,13 @@ The PNGs are committed under assets/wallpapers; build.sh does not redraw them.
                                cumulus clouds, layered hills, trees, flowers
   bouncy-hills.png  Cartoon  - comic town: halftone sky, smiling sun, rainbow,
                                ink-outlined hills, houses, trees and sparkles
+  neon-ribbons.png  Future   - a neon city night: synthwave sun with cut lines,
+                               a glowing grid, city towers and ribbons of light
+  ringed-planet.png Galaxy   - a starfield with a soft nebula, a big ringed
+                               planet, a small moon and a tiny rocket
+  coral-reef.png    Ocean    - under the sea: sun rays from the surface, bubbles,
+                               coral, seaweed, a friendly turtle and small fish
+The left part of each stays calm: the desktop icons sit there.
 """
 import math
 import os
@@ -449,11 +456,383 @@ def cartoon():
 INK_HEX = "#1E1E2E"
 
 
+# ================================================================== Future
+def glow_line(cr, pts, color, width, glow=3, alpha=0.18):
+    """A crisp line with a static glow drawn around it (wider, faint copies)."""
+    for k in range(glow, 0, -1):
+        crgb(cr, color, alpha)
+        cr.set_line_width(width * (1 + 2.2 * k))
+        cr.move_to(*pts[0])
+        for q in pts[1:]:
+            cr.line_to(*q)
+        cr.stroke()
+    crgb(cr, color)
+    cr.set_line_width(width)
+    cr.move_to(*pts[0])
+    for q in pts[1:]:
+        cr.line_to(*q)
+    cr.stroke()
+
+
+def future():
+    horizon = 690
+    img = vgrad([(0, "#070B18"), (0.35, "#0B1020"), (0.58, "#2A1B5C"), (horizon / H, "#5A2A86"), (horizon / H + 0.001, "#0B1020"), (1, "#0B1020")])
+    rng = np.random.default_rng(7)
+    def stars(cr):
+        for _ in range(170):
+            x, y = rng.uniform(300, W), rng.uniform(0, horizon - 160)
+            crgb(cr, "#FFFFFF", float(rng.uniform(0.25, 0.9)))
+            cr.arc(x, y, float(rng.uniform(0.6, 1.8)), 0, 2 * math.pi)
+            cr.fill()
+    img = put(img, cairo_layer(stars))
+    # synthwave sun with horizontal cut lines
+    sx, sy, sr = 1290, 470, 230
+    d = np.sqrt((X - sx) ** 2 + (Y - sy) ** 2)
+    img = blend(img, (255, 61, 127), np.exp(-((d - sr) / 70).clip(0) ** 2) * 0.35 * (Y < horizon))
+    def sun(cr):
+        cr.save()
+        cr.rectangle(0, 0, W, horizon)
+        cr.clip()
+        g = cairo.LinearGradient(0, sy - sr, 0, sy + sr)
+        g.add_color_stop_rgb(0, *hexrgb("#FFD166") / 255)
+        g.add_color_stop_rgb(0.45, *hexrgb("#FF7A59") / 255)
+        g.add_color_stop_rgb(1, *hexrgb("#FF3D7F") / 255)
+        cr.arc(sx, sy, sr, 0, 2 * math.pi)
+        cr.set_source(g)
+        cr.fill()
+        cr.set_operator(cairo.OPERATOR_CLEAR)
+        for i in range(8):          # cuts get thicker towards the bottom
+            y = sy + 12 + i * 28
+            cr.rectangle(sx - sr, y, 2 * sr, 4 + i * 2.2)
+            cr.fill()
+        cr.restore()
+    img = put(img, cairo_layer(sun))
+    # city towers in front of the sun, with lit windows and cyan roof lines
+    def city(cr):
+        r = random.Random(11)
+        x = 520
+        while x < W:
+            w = r.randint(50, 110)
+            h = r.randint(60, 260) if abs(x - sx) > 260 else r.randint(40, 140)
+            crgb(cr, "#10172E")
+            cr.rectangle(x, horizon - h, w, h)
+            cr.fill()
+            glow_line(cr, [(x, horizon - h), (x + w, horizon - h)], "#22E4FF", 2, glow=2, alpha=0.15)
+            for wy in range(horizon - h + 14, horizon - 8, 18):
+                for wx in range(x + 8, x + w - 10, 16):
+                    if r.random() < 0.35:
+                        crgb(cr, r.choice(["#22E4FF", "#7B5CFF", "#FFD166", "#FF3D7F"]), 0.8)
+                        cr.rectangle(wx, wy, 7, 9)
+                        cr.fill()
+            x += w + r.randint(4, 30)
+    img = put(img, cairo_layer(city))
+    # the glowing grid on the ground, in perspective
+    def grid(cr):
+        vx = sx
+        for k in range(-26, 27):
+            x0 = vx + k * 26
+            x1 = vx + k * 260
+            glow_line(cr, [(x0, horizon), (x1, H)], "#7B5CFF" if k % 2 else "#22E4FF", 1.6, glow=2, alpha=0.12)
+        y, step = horizon + 6, 6
+        while y < H:
+            glow_line(cr, [(0, y), (W, y)], "#22E4FF", 1.4 + (y - horizon) / 260, glow=2, alpha=0.12)
+            step *= 1.32
+            y += step
+        glow_line(cr, [(0, horizon), (W, horizon)], "#22E4FF", 3, glow=3, alpha=0.2)
+    img = put(img, cairo_layer(grid))
+    # ribbons of light sweeping across the sky
+    def ribbons(cr):
+        for base, amp, ph, col, wdt in ((300, 70, 0.4, "#22E4FF", 4), (340, 90, 1.6, "#7B5CFF", 3), (380, 60, 2.6, "#FF3D7F", 2.5)):
+            pts = [(x, base - amp * math.sin(x / 380 + ph) - amp * 0.35 * math.sin(x / 150 + ph * 2)) for x in range(-20, W + 20, 8)]
+            glow_line(cr, pts, col, wdt, glow=3, alpha=0.14)
+    img = put(img, cairo_layer(ribbons))
+    return to_img(img)
+
+
+# ================================================================== Galaxy
+def galaxy():
+    img = vgrad([(0, "#05041A"), (0.5, "#0D0B26"), (1, "#1A1745")])
+    # soft nebula cloud (purple, blue, a little pink), mostly on the right
+    n1 = noise((H, W), 520, 21, 5)
+    n2 = noise((H, W), 300, 22, 4)
+    fade = smoothstep(250, 900, X) * (1 - smoothstep(700, 1080, Y) * 0.4)
+    img = blend(img, (123, 92, 255), smoothstep(0.42, 0.78, n1) * 0.45 * fade)
+    img = blend(img, (64, 140, 255), smoothstep(0.5, 0.8, n2) * 0.30 * fade)
+    img = blend(img, (255, 110, 180), smoothstep(0.62, 0.85, n1 * n2 * 1.6) * 0.25 * fade)
+    rng = np.random.default_rng(5)
+    def stars(cr):
+        for _ in range(420):
+            x, y = rng.uniform(0, W), rng.uniform(0, H)
+            r = float(rng.choice([0.6, 0.9, 1.2, 1.7], p=[0.45, 0.3, 0.17, 0.08]))
+            crgb(cr, rng.choice(["#FFFFFF", "#FFF4D6", "#D6E4FF"]), float(rng.uniform(0.35, 1.0)))
+            cr.arc(x, y, r, 0, 2 * math.pi)
+            cr.fill()
+        for x, y in ((420, 160), (1800, 120), (980, 90), (1640, 860), (300, 900)):   # a few twinkly ones
+            crgb(cr, "#FFFFFF", 0.95)
+            cr.set_line_width(1.6)
+            for dx, dy in ((9, 0), (0, 9)):
+                cr.move_to(x - dx, y - dy)
+                cr.line_to(x + dx, y + dy)
+                cr.stroke()
+    img = put(img, cairo_layer(stars))
+    px, py, pr = 1340, 500, 240
+    tilt = -0.32
+    def ring(cr, front):
+        cr.save()
+        cr.translate(px, py)
+        cr.rotate(tilt)
+        cr.scale(1, 0.28)
+        if front:      # only the half in front of the planet
+            cr.rectangle(-700, 0, 1400, 700)
+            cr.clip()
+        for rr, col, a, wdt in ((430, "#FFD166", 0.85, 26), (395, "#FF9F1C", 0.7, 14), (468, "#C9B6FF", 0.55, 12), (360, "#FFE7B0", 0.5, 8)):
+            crgb(cr, col, a)
+            cr.set_line_width(wdt)
+            cr.arc(0, 0, rr, 0, 2 * math.pi)
+            cr.stroke()
+        cr.restore()
+    img = put(img, cairo_layer(lambda cr: ring(cr, False)))
+    def planet(cr):
+        g = cairo.RadialGradient(px - pr * 0.4, py - pr * 0.45, pr * 0.1, px, py, pr * 1.05)
+        g.add_color_stop_rgb(0, *hexrgb("#FFB4D8") / 255)
+        g.add_color_stop_rgb(0.45, *hexrgb("#B26BFF") / 255)
+        g.add_color_stop_rgb(1, *hexrgb("#3A1E7A") / 255)
+        cr.arc(px, py, pr, 0, 2 * math.pi)
+        cr.set_source(g)
+        cr.fill_preserve()
+        cr.save()
+        cr.clip()
+        cr.translate(px, py)
+        cr.rotate(tilt)
+        for by, bh, col, a in ((-140, 26, "#FFD6EC", 0.35), (-70, 40, "#7E4BD8", 0.35), (10, 22, "#FFC1E3", 0.3), (70, 50, "#6A3BC4", 0.35), (150, 24, "#D9A6FF", 0.3)):
+            crgb(cr, col, a)
+            cr.rectangle(-pr, by, 2 * pr, bh)
+            cr.fill()
+        cr.restore()
+        # night side
+        g2 = cairo.LinearGradient(px - pr, py - pr, px + pr, py + pr)
+        g2.add_color_stop_rgba(0.45, 0, 0, 0.1, 0)
+        g2.add_color_stop_rgba(1, 0.02, 0, 0.1, 0.55)
+        cr.arc(px, py, pr, 0, 2 * math.pi)
+        cr.set_source(g2)
+        cr.fill()
+    img = put(img, cairo_layer(planet))
+    img = put(img, cairo_layer(lambda cr: ring(cr, True)))
+    # small moon with craters
+    def moon(cr):
+        mx, my, mr = 820, 250, 62
+        g = cairo.RadialGradient(mx - 20, my - 22, 6, mx, my, mr)
+        g.add_color_stop_rgb(0, *hexrgb("#F2F0FF") / 255)
+        g.add_color_stop_rgb(1, *hexrgb("#8C88B0") / 255)
+        cr.arc(mx, my, mr, 0, 2 * math.pi)
+        cr.set_source(g)
+        cr.fill()
+        for dx, dy, r in ((-18, -10, 13), (20, 14, 9), (6, -30, 7), (-10, 26, 8), (30, -14, 5)):
+            crgb(cr, "#77739A", 0.55)
+            cr.arc(mx + dx, my + dy, r, 0, 2 * math.pi)
+            cr.fill()
+            crgb(cr, "#FFFFFF", 0.35)
+            cr.arc(mx + dx - r * 0.2, my + dy - r * 0.2, r * 0.75, math.pi * 1.1, math.pi * 1.6)
+            cr.set_line_width(1.5)
+            cr.stroke()
+    img = put(img, cairo_layer(moon))
+    # tiny rocket with a flame trail
+    def rocket(cr):
+        trail = [(330 + t * 9, 930 - 150 * math.sin(t / 26) - t * 1.6) for t in range(0, 58)]
+        for i in range(len(trail) - 1):
+            a = i / len(trail)
+            crgb(cr, "#FF9F1C", 0.15 + 0.5 * a)
+            cr.set_line_width(2 + 7 * a)
+            cr.set_line_cap(cairo.LINE_CAP_ROUND)
+            cr.move_to(*trail[i])
+            cr.line_to(*trail[i + 1])
+            cr.stroke()
+        x, y = trail[-1]
+        ang = math.atan2(trail[-1][1] - trail[-3][1], trail[-1][0] - trail[-3][0])
+        cr.save()
+        cr.translate(x, y)
+        cr.rotate(ang)
+        crgb(cr, "#FFD166")            # flame
+        cr.move_to(-8, -7); cr.line_to(-30, 0); cr.line_to(-8, 7); cr.close_path(); cr.fill()
+        crgb(cr, "#FF5D5D")            # fins
+        cr.move_to(-4, -9); cr.line_to(-14, -18); cr.line_to(-14, -6); cr.close_path(); cr.fill()
+        cr.move_to(-4, 9); cr.line_to(-14, 18); cr.line_to(-14, 6); cr.close_path(); cr.fill()
+        crgb(cr, "#F4F6FF")            # body
+        cr.move_to(-12, -9); cr.line_to(16, -9); cr.curve_to(30, -8, 36, 0, 36, 0)
+        cr.curve_to(36, 0, 30, 8, 16, 9); cr.line_to(-12, 9); cr.close_path(); cr.fill()
+        crgb(cr, "#4CC9F0")            # window
+        cr.arc(12, 0, 5, 0, 2 * math.pi); cr.fill()
+        crgb(cr, "#1A1745")
+        cr.set_line_width(1.5)
+        cr.arc(12, 0, 5, 0, 2 * math.pi); cr.stroke()
+        cr.restore()
+    img = put(img, cairo_layer(rocket))
+    return to_img(img)
+
+
+# ================================================================== Ocean
+def ocean():
+    img = vgrad([(0, "#5ED6E6"), (0.18, "#1FB5C9"), (0.55, "#0B7E9C"), (1, "#06506B")])
+    # sun rays from the surface
+    def rays(cr):
+        for x0, w0, a in ((700, 60, 0.16), (980, 90, 0.13), (1260, 50, 0.15), (1500, 80, 0.12), (1750, 40, 0.14), (420, 50, 0.08)):
+            g = cairo.LinearGradient(0, 0, 0, 900)
+            g.add_color_stop_rgba(0, 1, 1, 0.92, a)
+            g.add_color_stop_rgba(1, 1, 1, 0.92, 0)
+            cr.move_to(x0, -10)
+            cr.line_to(x0 + w0, -10)
+            cr.line_to(x0 + w0 * 3.2 - 260, 900)
+            cr.line_to(x0 - 300, 900)
+            cr.close_path()
+            cr.set_source(g)
+            cr.fill()
+        # the wavy bright surface
+        crgb(cr, "#E9FBFF", 0.55)
+        cr.set_line_width(4)
+        cr.move_to(0, 22)
+        for x in range(0, W + 10, 10):
+            cr.line_to(x, 22 + 6 * math.sin(x / 60))
+        cr.stroke()
+    img = put(img, cairo_layer(rays))
+    xs = np.arange(W, dtype=np.float32)
+    far = 820 - 30 * np.sin(xs / 300 + 1) - 14 * np.sin(xs / 90)
+    img = blend(img, hexrgb("#0F6F8A"), hill_mask(Y, far, 2))
+    sand = 900 - 40 * np.sin(xs / 420 + 0.5) - 12 * np.sin(xs / 130)
+    depth = np.clip((Y - sand[None, :]) / 180, 0, 1)[..., None]
+    sand_col = hexrgb("#F5D58A") * (1 - depth) + hexrgb("#D9B26A") * depth
+    img = blend(img, sand_col, hill_mask(Y, sand, 1.6))
+    def reef(cr):
+        r = random.Random(3)
+        # seaweed
+        for sx0 in (560, 640, 1180, 1560, 1620, 1860):
+            for k in range(3):
+                h = r.randint(160, 300)
+                base = float(sand[min(W - 1, sx0 + k * 14)]) + 8
+                crgb(cr, ["#2FA36B", "#45C17E", "#1F8A5A"][k], 0.95)
+                cr.set_line_width(12 - k * 2)
+                cr.set_line_cap(cairo.LINE_CAP_ROUND)
+                cr.move_to(sx0 + k * 14, base)
+                for t in range(1, 21):
+                    yy = base - h * t / 20
+                    cr.line_to(sx0 + k * 14 + 16 * math.sin(t / 3 + k), yy)
+                cr.stroke()
+        # branching coral
+        def branch(x, y, ang, ln, wdt, col):
+            if ln < 14:
+                crgb(cr, col)
+                cr.arc(x, y, wdt * 0.9, 0, 2 * math.pi)
+                cr.fill()
+                return
+            x2, y2 = x + ln * math.cos(ang), y + ln * math.sin(ang)
+            crgb(cr, col)
+            cr.set_line_width(wdt)
+            cr.set_line_cap(cairo.LINE_CAP_ROUND)
+            cr.move_to(x, y)
+            cr.line_to(x2, y2)
+            cr.stroke()
+            branch(x2, y2, ang - 0.42, ln * 0.72, wdt * 0.78, col)
+            branch(x2, y2, ang + 0.38, ln * 0.7, wdt * 0.78, col)
+        for cx, col, ln in ((760, "#FF6F61", 70), (1420, "#FF8FB1", 80), (1700, "#FFB347", 60), (980, "#C77DFF", 55)):
+            branch(cx, float(sand[cx]) + 10, -math.pi / 2, ln, 14, col)
+        # brain corals and a sea fan
+        for cx, col in ((880, "#FF9E80"), (1290, "#FFCF5C")):
+            cy = float(sand[cx]) + 4
+            crgb(cr, col)
+            cr.save(); cr.translate(cx, cy); cr.scale(1, 0.62); cr.arc(0, 0, 58, math.pi, 2 * math.pi); cr.fill(); cr.restore()
+            crgb(cr, "#FFFFFF", 0.35)
+            cr.set_line_width(3)
+            for k in range(4):
+                cr.save(); cr.translate(cx, cy); cr.scale(1, 0.62); cr.arc(0, 0, 14 + k * 11, math.pi * 1.08, math.pi * 1.92); cr.stroke(); cr.restore()
+        # starfish
+        for sx1, col in ((1080, "#FF6F61"), (1500, "#FFD166")):
+            sy1 = float(sand[sx1]) + 40
+            crgb(cr, col)
+            cr.move_to(sx1, sy1 - 24)
+            for i in range(1, 10):
+                rad = 24 if i % 2 == 0 else 10
+                a = -math.pi / 2 + i * math.pi / 5
+                cr.line_to(sx1 + rad * math.cos(a), sy1 + rad * math.sin(a))
+            cr.close_path()
+            cr.fill()
+    img = put(img, cairo_layer(reef))
+    def turtle(cr):
+        tx, ty = 1240, 420
+        cr.save()
+        cr.translate(tx, ty)
+        cr.rotate(-0.12)
+        crgb(cr, "#7BC67B")                                         # flippers
+        for fx, fy, ang in ((-60, -46, -0.7), (60, -46, 0.7), (-58, 44, 0.5), (58, 44, -0.5)):
+            cr.save(); cr.translate(fx, fy); cr.rotate(ang); cr.scale(1.8, 0.7); cr.arc(0, 0, 22, 0, 2 * math.pi); cr.restore(); cr.fill()
+        crgb(cr, "#8FD68F")                                         # head
+        cr.arc(0, -98, 30, 0, 2 * math.pi); cr.fill()
+        crgb(cr, "#1E3A2F")                                         # eyes + smile
+        for ex in (-11, 11):
+            cr.arc(ex, -104, 4.5, 0, 2 * math.pi); cr.fill()
+        crgb(cr, "#FFFFFF")
+        for ex in (-12.5, 9.5):
+            cr.arc(ex, -105.5, 1.6, 0, 2 * math.pi); cr.fill()
+        crgb(cr, "#1E3A2F")
+        cr.set_line_width(3)
+        cr.set_line_cap(cairo.LINE_CAP_ROUND)
+        cr.arc(0, -96, 11, 0.25 * math.pi, 0.75 * math.pi); cr.stroke()
+        crgb(cr, "#FF9EAA", 0.6)                                    # cheeks
+        for ex in (-19, 19):
+            cr.arc(ex, -92, 5, 0, 2 * math.pi); cr.fill()
+        g = cairo.RadialGradient(-20, -30, 10, 0, 0, 85)             # shell
+        g.add_color_stop_rgb(0, *hexrgb("#7CC46A") / 255)
+        g.add_color_stop_rgb(1, *hexrgb("#3E8A45") / 255)
+        cr.save(); cr.scale(1, 1.15); cr.arc(0, 0, 72, 0, 2 * math.pi); cr.restore()
+        cr.set_source(g); cr.fill()
+        crgb(cr, "#2F6E37", 0.8)
+        cr.set_line_width(4)
+        def hexagon(cx, cy, r):
+            cr.move_to(cx + r, cy)
+            for i in range(1, 7):
+                cr.line_to(cx + r * math.cos(i * math.pi / 3), cy + r * math.sin(i * math.pi / 3))
+            cr.close_path(); cr.stroke()
+        hexagon(0, 0, 24)
+        for i in range(6):
+            a = i * math.pi / 3 + math.pi / 6
+            hexagon(44 * math.cos(a), 44 * math.sin(a) * 1.1, 18)
+        crgb(cr, "#FFFFFF", 0.3)
+        cr.arc(-24, -40, 12, 0, 2 * math.pi); cr.fill()
+        cr.restore()
+    img = put(img, cairo_layer(turtle))
+    def fish_and_bubbles(cr):
+        def fish(x, y, s, col, flip=False):
+            cr.save(); cr.translate(x, y); cr.scale(-s if flip else s, s)
+            crgb(cr, col)
+            cr.save(); cr.scale(1.6, 1); cr.arc(0, 0, 12, 0, 2 * math.pi); cr.restore(); cr.fill()
+            cr.move_to(-16, 0); cr.line_to(-32, -11); cr.line_to(-32, 11); cr.close_path(); cr.fill()
+            crgb(cr, "#FFFFFF", 0.55)
+            cr.set_line_width(3)
+            cr.move_to(-2, -11); cr.line_to(-2, 11); cr.stroke()
+            crgb(cr, "#FFFFFF"); cr.arc(10, -3, 4, 0, 2 * math.pi); cr.fill()
+            crgb(cr, "#10304A"); cr.arc(11, -3, 2, 0, 2 * math.pi); cr.fill()
+            cr.restore()
+        for x, y, s, c, f in ((760, 300, 1.4, "#FF9F1C", False), (820, 340, 1.0, "#FF9F1C", False), (1640, 610, 1.3, "#FFD166", True),
+                              (1700, 640, 0.9, "#FFD166", True), (1040, 640, 1.1, "#FF6F61", False), (1880, 300, 1.0, "#7FDBFF", True)):
+            fish(x, y, s, c, f)
+        r = random.Random(9)
+        for _ in range(46):
+            bx, by, br = r.uniform(420, W - 20), r.uniform(60, 860), r.choice([4, 5, 6, 8, 10, 14])
+            crgb(cr, "#E9FBFF", 0.25)
+            cr.arc(bx, by, br, 0, 2 * math.pi); cr.fill()
+            crgb(cr, "#FFFFFF", 0.8)
+            cr.set_line_width(1.5)
+            cr.arc(bx, by, br, 0, 2 * math.pi); cr.stroke()
+            cr.arc(bx - br * 0.35, by - br * 0.35, br * 0.25, 0, 2 * math.pi); cr.fill()
+    img = put(img, cairo_layer(fish_and_bubbles))
+    return to_img(img)
+
+
 def main():
     out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), "..", "assets", "wallpapers")
     os.makedirs(out, exist_ok=True)
-    only = sys.argv[2:] or ["green-hills", "sunny-meadow", "bouncy-hills"]
-    for name, fn in (("green-hills", classic), ("sunny-meadow", friendly), ("bouncy-hills", cartoon)):
+    walls = (("green-hills", classic), ("sunny-meadow", friendly), ("bouncy-hills", cartoon),
+             ("neon-ribbons", future), ("ringed-planet", galaxy), ("coral-reef", ocean))
+    only = sys.argv[2:] or [n for n, _f in walls]
+    for name, fn in walls:
         if name in only:
             fn().save(os.path.join(out, name + ".png"), optimize=True)
             print("wallpaper", name)

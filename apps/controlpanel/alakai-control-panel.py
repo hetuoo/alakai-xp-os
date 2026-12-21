@@ -181,8 +181,15 @@ class ControlPanel(Gtk.Window):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=ui.px(14))
         box.pack_start(ui.big_label("Themes"), False, False, 0)
         box.pack_start(Gtk.Label(label="Click a theme to use it. The login screen changes too.", xalign=0), False, False, 0)
-        box.pack_start(Gtk.Label(label="Classic is the real XP look. Friendly is the easiest to read. Cartoon is the loudest.", xalign=0), False, False, 0)
-        row = Gtk.Box(spacing=ui.px(16), homogeneous=True)
+        box.pack_start(Gtk.Label(label="Classic is the real XP look. Friendly and Ocean are the easiest to read. Cartoon is the loudest.", xalign=0), False, False, 0)
+        # three themes to a row, as many rows as there are themes
+        row = Gtk.FlowBox()
+        row.set_selection_mode(Gtk.SelectionMode.NONE)
+        row.set_homogeneous(True)
+        row.set_min_children_per_line(3)
+        row.set_max_children_per_line(3)
+        row.set_column_spacing(ui.px(16))
+        row.set_row_spacing(ui.px(16))
         cur = ui.current_theme()
         for tid in ui.theme_ids():
             t = ui.tokens(tid)
@@ -204,7 +211,7 @@ class ControlPanel(Gtk.Window):
             vb.pack_start(desc, False, False, 0)
             b.add(vb)
             b.connect("clicked", lambda _b, i=tid: self.apply_theme(i))
-            row.pack_start(b, True, True, 0)
+            row.add(b)
         box.pack_start(row, False, False, 0)
         return self.scroller(box)
 

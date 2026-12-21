@@ -17,7 +17,8 @@ are about to do before you do it.
   nothing else has it. Say which source you picked and why.
 - **Updates:** `sudo pacman -Syu` (or `yay -Syu`). Never partial upgrades.
 - **Drivers / hardware:** `sudo alakai-hwdetect` (runs CachyOS chwd).
-- **Looks:** `alakai-theme apply <id>` with one of: classic, friendly, cartoon
+- **Looks:** `alakai-theme apply <id>` with one of: classic, friendly, cartoon,
+  future, galaxy, ocean
   (`alakai-theme list` shows the installed themes; Control Panel > Themes too).
 
 ## Rules
