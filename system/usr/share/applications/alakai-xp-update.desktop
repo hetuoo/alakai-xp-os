@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Update Alakai XP
+Comment=Get the newest Alakai XP: new themes, fixes and pictures
+Exec=alakai-xp-update
+Icon=alakai-xp-update
+Terminal=false
+Categories=System;Settings;
+StartupNotify=false

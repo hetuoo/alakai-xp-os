@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- Update Alakai XP: only the copy step runs as root, and a grown-up
+     (an administrator) types the password every time. -->
+<policyconfig>
+  <vendor>Alakai XP</vendor>
+  <action id="org.alakai-xp.update">
+    <description>Put the newest Alakai XP in place</description>
+    <message>A grown-up needs to type their password to update Alakai XP.</message>
+    <icon_name>alakai-xp-update</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/lib/alakai-xp/alakai-xp-apply</annotate>
+  </action>
+</policyconfig>

@@ -544,6 +544,22 @@ def update(p):
     p.poly([(24, 13), (33, 23), (28, 23), (28, 34), (20, 34), (20, 23), (15, 23)], "#FFFFFF", flat=True)
 
 
+def xp_update(p):
+    """Update Alakai XP: a green "get the new one" arrow going round a blue disc."""
+    p.circle(24, 24, 19, "#2F7DF0", shine=True)
+    cr = p.cr
+    # the round arrow (two thick arcs with heads), white so it reads at 16 px
+    for a0, a1, tip in ((math.pi * 1.15, math.pi * 1.85, (math.pi * 1.85, 1)), (math.pi * 0.15, math.pi * 0.85, (math.pi * 0.85, 1))):
+        p.arc(24, 24, 11, a0, a1, "#FFFFFF", 4.2)
+        ang = tip[0]
+        x, y = 24 + 11 * math.cos(ang), 24 + 11 * math.sin(ang)
+        dx, dy = -math.sin(ang), math.cos(ang)          # along the arc
+        nx, ny = math.cos(ang), math.sin(ang)           # across it
+        p.poly([(x + dx * 5.5, y + dy * 5.5), (x + nx * 5, y + ny * 5), (x - nx * 5, y - ny * 5)], "#FFFFFF", flat=True, edge=False)
+    p.circle(24, 24, 4.2, "#4CC63A", flat=True)
+    _ = cr
+
+
 def bluetooth(p):
     p.rect(11, 4, 26, 40, 13, "#2B6FE0", shine=True)
     p.line([(18, 16), (30, 29), (24, 35), (24, 12), (30, 18), (18, 31)], "#FFFFFF", 2.6)
@@ -641,6 +657,7 @@ ICONS = {
     "folder-download": (download, ["alakai-downloads", "folder-downloads"]),
     "folder-videos": (videos, ["alakai-videos"]),
     "alakai-update": (update, ["system-software-update", "system-software-install", "software-update-available"]),
+    "alakai-xp-update": (xp_update, []),
     "alakai-bluetooth": (bluetooth, ["bluetooth", "preferences-system-bluetooth", "blueman"]),
     "alakai-users": (users, ["system-users", "preferences-desktop-personal", "avatar-default", "user-info"]),
     "alakai-game-mode": (game_mode, []),

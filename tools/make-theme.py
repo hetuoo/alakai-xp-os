@@ -1040,7 +1040,7 @@ include "/usr/share/themes/Adwaita/gtk-2.0/gtkrc"
 def main():
     themes_dir, out = sys.argv[1], sys.argv[2]
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    logo_dir = os.path.join(root, "assets", "logo")
+    logo_dir = os.environ.get("ALAKAI_LOGO_DIR") or os.path.join(root, "assets", "logo")
     for fn in sorted(os.listdir(themes_dir)):
         if not fn.endswith(".toml"):
             continue

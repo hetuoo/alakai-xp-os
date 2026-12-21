@@ -14,7 +14,7 @@ import cairo
 out = os.path.join(sys.argv[1], "usr/share/plymouth/themes/alakai-xp")
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.makedirs(out, exist_ok=True)
-shutil.copy(os.path.join(root, "assets/logo/alakai-logo-180.png"), os.path.join(out, "logo.png"))
+shutil.copy(os.path.join(os.environ.get("ALAKAI_LOGO_DIR") or os.path.join(root, "assets/logo"), "alakai-logo-180.png"), os.path.join(out, "logo.png"))
 
 
 def rr(cr, x, y, w, h, r):

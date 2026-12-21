@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# Alakai XP update: the root step, run by alakai-xp-update through pkexec
+# (a grown-up types the password; policy org.alakai-xp.update).
+#
+#   alakai-xp-apply apply <staged folder>   copy staged files over /
+#   alakai-xp-apply undo                    put the newest backup back
+#
+# It only writes the files in the staged folder, and only under /etc and /usr.
+# Never /home, /boot, the bootloader, partitions or packages. Every file it
+# replaces or adds is recorded in /var/backups/alakai-xp/<date-time>/ (the last
+# 3 are kept), so "alakai-xp-update --undo" can put things back.
+set -Eeuo pipefail
+umask 022
+export LC_ALL=C PATH=/usr/bin:/usr/sbin:/bin:/sbin
+
+BACKUPS=/var/backups/alakai-xp
+KEEP=3
+TOPS=(etc usr)                     # the only top-level folders an update may write
+
+die() { printf 'alakai-xp-apply: %s\n' "$*" >&2; exit 1; }
+say() { printf '%s\n' "$*"; }
+[[ $EUID -eq 0 ]] || die "run through pkexec"
+[[ "$(readlink -f /)" == / ]] || die "odd root"
+
+refresh_caches() {
+  fc-cache -f >/dev/null 2>&1 || true
+  for i in /usr/share/icons/AlakaiXP-* /usr/share/icons/hicolor; do
+    [[ -d "$i" ]] && gtk-update-icon-cache -f -q "$i" 2>/dev/null || true
+  done
+  update-desktop-database -q /usr/share/applications 2>/dev/null || true
+  systemctl daemon-reload 2>/dev/null || true     # in case a unit file changed
+}
+
+fix_modes() {   # what profiledef.sh sets on the ISO, in case the copy changed it
+  [[ -d /etc/sudoers.d ]] && chmod 0750 /etc/sudoers.d
+  for f in /etc/sudoers.d/*alakai*; do [[ -f "$f" ]] && chmod 0440 "$f"; done
+  [[ -d /usr/local/bin ]] && chmod 0755 /usr/local/bin
+  return 0
+}
+
+apply() {
+  local stage="$1"
+  [[ -n "${PKEXEC_UID:-}" ]] || die "run through pkexec"
+  stage="$(readlink -f -- "$stage")"
+  [[ -d "$stage" && ! -L "$stage" ]] || die "no staged folder"
+  [[ "$(stat -c %u -- "$stage")" == "$PKEXEC_UID" ]] || die "the staged folder is not the caller's"
+  [[ -f "$stage/usr/share/alakai-xp/version" ]] || die "that does not look like a staged Alakai XP"
+
+  # 1. a private, root-owned copy, so nothing can change under us while copying
+  install -d -m700 /var/lib/alakai-xp
+  local priv
+  priv="$(mktemp -d /var/lib/alakai-xp/apply.XXXXXX)"
+  trap 'rm -rf "$priv"' EXIT
+  rsync -rl --chmod=D755,Fgo-w -- "$stage/" "$priv/root/"
+
+  # 2. check it: only /etc and /usr, plain files, links and folders
+  local e
+  for e in "$priv/root"/* "$priv/root"/.[!.]*; do
+    [[ -e "$e" || -L "$e" ]] || continue
+    case "${e##*/}" in etc|usr) ;; *) die "refusing to write /${e##*/}" ;; esac
+  done
+  [[ -z "$(find "$priv/root" ! -type f ! -type d ! -type l -print -quit)" ]] || die "odd file types in the update"
+  [[ -z "$(find "$priv/root" -type l -lname '/*' -print -quit)" ]] || die "absolute links in the update"
+  rm -rf "$priv/root/etc/skel/.cache" 2>/dev/null || true
+  for f in "$priv/root"/etc/sudoers.d/*; do
+    [[ -f "$f" ]] || continue
+    visudo -cf "$f" >/dev/null || die "sudoers file ${f##*/} does not pass visudo -c; nothing was changed"
+    chmod 0440 "$f"
+  done
+
+  # 3. record what will be added, back up what will be replaced, then copy
+  local stamp bk
+  stamp="$(date +%Y-%m-%d_%H%M%S)"
+  bk="$BACKUPS/$stamp"
+  install -d -m700 "$BACKUPS"
+  install -d -m700 "$bk/files"
+  for t in "${TOPS[@]}"; do
+    [[ -d "$priv/root/$t" ]] || continue
+    rsync -rlp --checksum --dry-run --itemize-changes -- "$priv/root/$t/" "/$t/" |
+      awk -v t="$t" '$1 ~ /^[>c][fL]\+\+\+/ { sub(/^[^ ]+ /, ""); sub(/ -> .*$/, ""); print "/" t "/" $0 }' >> "$bk/added.txt"
+  done
+  cp -a /usr/share/alakai-xp/version "$bk/version-before" 2>/dev/null || echo none > "$bk/version-before"
+  for t in "${TOPS[@]}"; do
+    [[ -d "$priv/root/$t" ]] || continue
+    say "copying /$t"
+    rsync -rlp --checksum --backup --backup-dir="$bk/files/$t" -- "$priv/root/$t/" "/$t/"
+  done
+  fix_modes
+  cp "$priv/root/usr/share/alakai-xp/version" "$bk/version-after"
+  refresh_caches
+
+  # 4. keep only the newest backups
+  ls -1d "$BACKUPS"/????-??-??_?????? 2>/dev/null | sort | head -n -"$KEEP" | while read -r old; do rm -rf -- "$old"; done
+  say "backup: $bk"
+  say "done"
+}
+
+undo() {
+  local bk
+  bk="$(ls -1d "$BACKUPS"/????-??-??_?????? 2>/dev/null | sort | tail -1)"
+  [[ -n "$bk" ]] || die "there is no backup to put back"
+  say "putting back $bk"
+  # files the update added: remove them (only under /etc and /usr, only plain files and links)
+  if [[ -f "$bk/added.txt" ]]; then
+    while IFS= read -r f; do
+      case "$f" in /etc/*|/usr/*) ;; *) continue ;; esac
+      [[ "$f" == *"/../"* ]] && continue
+      [[ -f "$f" || -L "$f" ]] && rm -f -- "$f"
+    done < "$bk/added.txt"
+  fi
+  # files it replaced: copy the old ones back
+  for t in "${TOPS[@]}"; do
+    [[ -d "$bk/files/$t" ]] && rsync -rlp -- "$bk/files/$t/" "/$t/"
+  done
+  fix_modes
+  refresh_caches
+  rm -rf -- "$bk"
+  say "done"
+}
+
+case "${1:-}" in
+  apply) apply "${2:?staged folder}" ;;
+  undo)  undo ;;
+  *) die "usage: alakai-xp-apply apply <staged folder> | undo" ;;
+esac

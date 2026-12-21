@@ -53,6 +53,7 @@ PLACES = [
     ("This Laptop", "alakai-this-laptop", "alakai-control-panel laptop", True),
     None,
     ("Control Panel", "alakai-control-panel", "alakai-control-panel", False),
+    ("Update Alakai XP", "alakai-xp-update", "alakai-xp-update", False),
     ("Wi-Fi", "alakai-wifi", "alakai-control-panel wifi", False),
     ("Themes", "alakai-themes", "alakai-control-panel themes", False),
     ("Game mode", "alakai-game-mode", "alakai-games --game-mode", False),

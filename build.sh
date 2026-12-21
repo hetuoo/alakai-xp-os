@@ -101,49 +101,18 @@ printf 'base\narch-install-scripts\n' > "$PROFILE/bootstrap_packages"
 
 # ------------------------------------------------------------ overlay
 ok "Staging the Alakai XP overlay"
-cp -a "$ROOT/system/." "$A/"
-install -Dm644 "$ROOT/config/pacman.conf" "$A/usr/share/alakai-xp/pacman.conf"
-[[ -d "$A/usr/local/bin" ]] && chmod 0755 "$A"/usr/local/bin/*
-
-# generated art: drawn here from the token files, with the bundled fonts only
-GEN="$ROOT/work/gen"
-rm -rf "$GEN"; mkdir -p "$GEN"
+# the same staging the laptop's "Update Alakai XP" uses (tools/stage-root.sh)
+STAGE="$ROOT/work/stage"
+rm -rf "$STAGE"
+"$ROOT/tools/stage-root.sh" "$STAGE"
+cp -a "$STAGE/." "$A/"
+rm -rf "$STAGE"
+# installer art (ISO only), drawn with the bundled fonts
 cat > "$ROOT/work/fonts.conf" <<EOF
 <?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd">
 <fontconfig><dir>$ROOT/assets/fonts</dir><include ignore_missing="yes">/etc/fonts/fonts.conf</include><cachedir>$ROOT/work/fc-cache</cachedir></fontconfig>
 EOF
-export FONTCONFIG_FILE="$ROOT/work/fonts.conf"
-python3 "$ROOT/tools/make-logo.py" "$ROOT/assets/logo"
-# wallpapers are committed art (assets/wallpapers); redraw them with tools/make-wallpapers.py
-python3 "$ROOT/tools/make-theme.py" "$ROOT/themes" "$GEN"
-python3 "$ROOT/tools/make-icons.py" "$GEN"
-python3 "$ROOT/tools/make-boot.py" "$GEN"
-python3 "$ROOT/tools/make-installer-art.py" "$ROOT/config/calamares/branding/alakai-xp"
-python3 "$ROOT/tools/preview-theme.py" "$GEN" "$ROOT/work/theme-preview.png" --split "$GEN/usr/share/alakai-xp/themes"
-unset FONTCONFIG_FILE
-cp -a "$GEN/." "$A/"
-
-# Alakai XP's own programs and data
-install -d "$A/usr/lib/alakai-xp" "$A/usr/share/alakai-xp"
-install -m644 "$ROOT"/apps/lib/*.py "$A/usr/lib/alakai-xp/"
-for f in "$ROOT"/apps/*/*.py; do
-  [[ "$f" == */lib/* ]] && continue
-  install -m755 "$f" "$A/usr/lib/alakai-xp/"
-done
-cp -a "$ROOT/assets/logo" "$ROOT/assets/wallpapers" "$A/usr/share/alakai-xp/"
-install -Dm644 "$ROOT/assets/helper/AGENTS.md" "$A/usr/share/alakai-xp/helper/AGENTS.md"
-for sz in 16 22 24 32 48 64 128 256; do
-  install -Dm644 "$ROOT/assets/logo/alakai-logo-$sz.png" "$A/usr/share/icons/hicolor/${sz}x${sz}/apps/alakai-xp.png"
-done
-# fonts: PT Sans, Nunito, Fredoka (SIL OFL), Wine's Tahoma (LGPL), with their licences
-(cd "$ROOT/assets/fonts" && sha256sum -c --quiet SHA256SUMS) || die "bundled font checksum mismatch"
-install -d "$A/usr/share/fonts/alakai-xp" "$A/usr/share/licenses/alakai-xp-fonts"
-for d in "$ROOT"/assets/fonts/*/; do
-  install -m644 "$d"*.ttf "$A/usr/share/fonts/alakai-xp/"
-  for l in "$d"OFL.txt "$d"LICENSE.txt; do
-    [[ -f "$l" ]] && install -m644 "$l" "$A/usr/share/licenses/alakai-xp-fonts/$(basename "$d")-$(basename "$l")"
-  done
-done
+FONTCONFIG_FILE="$ROOT/work/fonts.conf" python3 "$ROOT/tools/make-installer-art.py" "$ROOT/config/calamares/branding/alakai-xp"
 # Setup (Calamares): our settings + branding; module defaults are filled in from
 # CachyOS's at chroot time (alakai-configure), ours win
 install -d "$A/usr/share/alakai-xp/calamares"
