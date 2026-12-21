@@ -1098,8 +1098,19 @@ def css_friendly(t):
     """Glossy glass. Every colour is a palette role (FRIENDLY_PALETTE), so a theme
     with painter = "friendly" can reuse it with its own [palette] colours."""
     css = FRIENDLY_CSS
-    for role, value in palette(t).items():
+    P = palette(t)
+    for role, value in P.items():
         css = css.replace(f"@@{role}@@", value)
+    if t.get("dark"):   # Adwaita's own hover/active text is dark grey: keep light text on dark buttons
+        css += f"""
+/* ---------------- dark theme: light text in every button state */
+button:hover, button:active, button:checked, button:focus, button:backdrop,
+button:hover label, button:active label, button:checked label, button:focus label,
+notebook > header tab, notebook > header tab:hover, notebook > header tab:checked {{ color: {P['text']}; text-shadow: none; }}
+button.suggested-action:hover, button.suggested-action:hover label, button.destructive-action:hover {{ color: {P['on_accent']}; }}
+entry, entry:focus, spinbutton:not(.vertical) {{ caret-color: {P['text']}; }}
+entry placeholder, entry .dim-label, .dim-label {{ color: {mix(P['text'], t['window']['body'], 0.35)}; }}
+"""
     return css
 
 
