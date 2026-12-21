@@ -69,6 +69,9 @@ class Updater:
         """Like tools/dev-apply.sh: reload the desktop pieces with the theme Alakai
         already uses (never logs out, never reboots)."""
         theme = subprocess.run(["alakai-theme", "current"], capture_output=True, text=True).stdout.strip() or "friendly"
+        if not os.path.isfile(f"/usr/share/alakai-xp/themes/{os.path.basename(theme)}/tokens.toml"):
+            self.say(f"theme {theme} is not installed any more (after --undo): using friendly")
+            theme = "friendly"
         self.say(f"restarting the desktop with theme {theme}")
         for pat in ("alakai-shell.py", "alakai-desktop.py"):
             subprocess.run(["pkill", "-f", "/usr/lib/alakai-xp/" + pat])
