@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
-"""Draw Alakai XP's three icon sets (original art) as freedesktop icon themes.
+"""Draw Alakai XP's icon sets (original art) as freedesktop icon themes.
 
-    python3 tools/make-icons.py <out root> [--sheet out.png]
+    python3 tools/make-icons.py <out root> [--themes DIR] [--sheet out.png]
 
-Writes <out root>/usr/share/icons/AlakaiXP-{Classic,Friendly,Cartoon}/<size>/*.png.
-Every icon is one drawing in a 48x48 unit box; the style decides how each shape
-is filled and what goes around the whole icon:
+One set per theme in themes/*.toml (or DIR): <out root>/usr/share/icons/
+AlakaiXP-<Name>/<size>/*.png. Every icon is one drawing in a 48x48 unit box;
+the theme's [icons] set picks the style, which decides how each shape is filled
+and what goes around the whole icon; [icons] rim / rim_width can add a thin
+outline around every icon (so the same drawings stand out on a dark desktop):
 
   Classic   XP-like: diagonal light-to-dark gradients, a darker rim of the same
             colour, a white gloss on round things, a soft drop shadow
   Friendly  smooth top-to-bottom gradients, glossy highlights, a soft shadow below
   Cartoon   flat bright fills, thick ink outlines, a hard ink shadow, shine marks
+  Neon      outlined: dark fills with electric cyan edges, no shadow (Future)
 """
 import math
 import os
 import sys
+import tomllib
 
 import cairo
 
@@ -25,19 +29,27 @@ SIZES = (16, 22, 24, 32, 48, 64, 96, 128)
 INK = "#1E1E2E"
 
 
+NEON = "#22E4FF"
+NEON_FILL = "#121A33"
+
+
 class Style:
     def __init__(self, name, **kw):
         self.name = name
+        self.round_k, self.ink, self.neon = 1.0, False, False
         self.__dict__.update(kw)
 
 
+# icon styles, picked by a theme's [icons] set token
 STYLES = {
-    "Classic": Style("Classic", outline="self", width=1.0, grad="diag", gloss=True,
+    "classic": Style("classic", outline="self", width=1.0, grad="diag", gloss=True,
                      shadow=("soft", 1.0, 1.6, 0.40, 1.6)),
-    "Friendly": Style("Friendly", outline=None, width=0, grad="vert", gloss=True,
+    "friendly": Style("friendly", outline=None, width=0, grad="vert", gloss=True, round_k=1.5,
                       shadow=("soft", 0, 1.8, 0.28, 2.4)),
-    "Cartoon": Style("Cartoon", outline=INK, width=2.6, grad=None, gloss=False,
+    "cartoon": Style("cartoon", outline=INK, width=2.6, grad=None, gloss=False, ink=True,
                      shadow=("hard", 2.2, 2.2, 1.0, 0)),
+    "neon": Style("neon", outline=NEON, width=2.0, grad=None, gloss=False, neon=True, round_k=0.8,
+                  shadow=("none", 0, 0, 0, 0)),
 }
 
 
@@ -51,6 +63,18 @@ class Pen:
     # ------------------------------------------------------------ fill + edge
     def _fill(self, color, flat=False, edge=True):
         cr, st = self.cr, self.st
+        if st.neon:     # outlined: dark glass with a cyan edge; details lit in a cyan tint
+            cr.set_line_join(cairo.LINE_JOIN_ROUND)
+            if edge:
+                cr.set_source_rgba(*rgb(NEON_FILL), 0.92)
+                cr.fill_preserve()
+                cr.set_source_rgb(*rgb(NEON))
+                cr.set_line_width(st.width if self.px >= 32 else max(1.6, 1.3 * self.unit))
+                cr.stroke()
+            else:
+                cr.set_source_rgb(*rgb(mix(color, NEON, 0.45)))
+                cr.fill()
+            return
         x1, y1, x2, y2 = cr.fill_extents()
         if st.grad == "diag" and not flat:
             g = cairo.LinearGradient(x1, y1, x2, y2)
@@ -110,8 +134,7 @@ class Pen:
 
     # ------------------------------------------------------------ shapes
     def rect(self, x, y, w, h, r, color, flat=False, shine=False, edge=True):
-        if self.st.name == "Friendly":
-            r *= 1.5
+        r *= self.st.round_k
         self._rr(x, y, w, h, r)
         self._fill(color, flat, edge)
         if shine:
@@ -191,7 +214,7 @@ class Pen:
 
     @property
     def cartoon(self):
-        return self.st.name == "Cartoon"
+        return self.st.ink
 
 
 # ================================================================== drawings
@@ -674,6 +697,8 @@ def shadow_from(icon, st, px):
     s = px / 48
     out = cairo.ImageSurface(cairo.FORMAT_ARGB32, px, px)
     cr = cairo.Context(out)
+    if kind == "none":
+        return out
     if kind == "hard":
         cr.set_source_rgb(*rgb(INK))
         cr.mask_surface(icon, max(1, round(dx * s * (0.7 if px < 32 else 1))), max(1, round(dy * s * (0.7 if px < 32 else 1))))
@@ -692,17 +717,40 @@ def shadow_from(icon, st, px):
     return out
 
 
-def render(fn, st, px, path):
+def rim_from(icon, color, width, px):
+    """A thin outline all round the icon, from its alpha (drawn under it)."""
+    out = cairo.ImageSurface(cairo.FORMAT_ARGB32, px, px)
+    cr = cairo.Context(out)
+    w = max(1.0, width * px / 48)
+    cr.set_source_rgb(*rgb(color))
+    for i in range(16):
+        a = i * math.pi / 8
+        cr.mask_surface(icon, w * math.cos(a), w * math.sin(a))
+    return out
+
+
+def render(fn, st, px, path, rim=None):
     icon = cairo.ImageSurface(cairo.FORMAT_ARGB32, px, px)
     cr = cairo.Context(icon)
     m = 1.0 if px >= 32 else 0.5          # leave room for the shadow
-    k = (px - (2.2 * px / 48 if st.name == "Cartoon" else m)) / 48
+    if rim:
+        m += 2 * max(1.0, rim[1] * px / 48)     # room for the rim
+    k = (px - (2.2 * px / 48 if st.ink else m)) / 48
     cr.scale(k, k)
     fn(Pen(cr, st, 48 * k))
     out = cairo.ImageSurface(cairo.FORMAT_ARGB32, px, px)
     oc = cairo.Context(out)
-    if px >= 22 or st.name == "Cartoon":
+    if rim:     # centre the smaller drawing so the rim fits on every side
+        moved = cairo.ImageSurface(cairo.FORMAT_ARGB32, px, px)
+        mc = cairo.Context(moved)
+        mc.set_source_surface(icon, (px - 48 * k) / 2, (px - 48 * k) / 2)
+        mc.paint()
+        icon = moved
+    if px >= 22 or st.ink:
         oc.set_source_surface(shadow_from(icon, st, px), 0, 0)
+        oc.paint()
+    if rim:
+        oc.set_source_surface(rim_from(icon, rim[0], rim[1], px), 0, 0)
         oc.paint()
     oc.set_source_surface(icon, 0, 0)
     oc.paint()
@@ -710,11 +758,27 @@ def render(fn, st, px, path):
     return out
 
 
+def themes(d):
+    found = []
+    for fn in os.listdir(d):
+        if fn.endswith(".toml"):
+            with open(os.path.join(d, fn), "rb") as fh:
+                t = tomllib.load(fh)
+            found.append((t.get("order", 99), t["id"], t))
+    return [t for _o, _i, t in sorted(found)]
+
+
 def main():
     out = sys.argv[1]
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    tdir = sys.argv[sys.argv.index("--themes") + 1] if "--themes" in sys.argv else os.path.join(here, "themes")
     sheet = sys.argv[sys.argv.index("--sheet") + 1] if "--sheet" in sys.argv else None
     rendered = {}
-    for sname, st in STYLES.items():
+    rows = []
+    for t in themes(tdir):
+        sname, ic = t["name"], t["icons"]
+        st = STYLES[ic["set"]]
+        rim = (ic["rim"], ic.get("rim_width", 1.2)) if ic.get("rim") else None
         base = os.path.join(out, "usr/share/icons", "AlakaiXP-" + sname)
         dirs = []
         for px in SIZES:
@@ -723,7 +787,7 @@ def main():
             dirs.append(str(px))
             for name, (fn, aliases) in ICONS.items():
                 path = os.path.join(d, name + ".png")
-                surf = render(fn, st, px, path)
+                surf = render(fn, st, px, path, rim)
                 if px == 48:
                     rendered[(sname, name)] = surf
                 for a in aliases:
@@ -736,14 +800,14 @@ def main():
                      f"Inherits=Adwaita,hicolor\nDirectories={','.join(dirs)}\n\n")
             for dname in dirs:
                 fh.write(f"[{dname}]\nSize={dname}\nType=Fixed\nContext=Applications\n\n")
+        rows.append((sname, t["window"]["body"]))
         print("icons", sname, "->", base)
-    if sheet:     # contact sheet: one row per style, 48 px icons on their theme's colours
+    if sheet:     # contact sheet: one row per theme, 48 px icons on the theme's window colour
         names = list(ICONS)
-        bgs = {"Classic": "#3A6EA5", "Friendly": "#EAF2FF", "Cartoon": "#FFF3C4"}
-        sh = cairo.ImageSurface(cairo.FORMAT_RGB24, 16 + 58 * len(names), 16 + 70 * 3)
+        sh = cairo.ImageSurface(cairo.FORMAT_RGB24, 16 + 58 * len(names), 16 + 70 * len(rows))
         cr = cairo.Context(sh)
-        for i, sname in enumerate(STYLES):
-            cr.set_source_rgb(*rgb(bgs[sname]))
+        for i, (sname, bg) in enumerate(rows):
+            cr.set_source_rgb(*rgb(bg))
             cr.rectangle(0, i * 70, sh.get_width(), 70)
             cr.fill()
             for j, n in enumerate(names):

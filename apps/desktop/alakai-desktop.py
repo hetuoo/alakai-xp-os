@@ -173,7 +173,8 @@ class Desktop(Gtk.Window):
         pb = self.pixbuf(ic.icon)
         ix = x + (w - pb.get_width()) / 2
         iy = y + ui.px(4, s)
-        if sel and t["id"] != "classic":
+        select = t["icons"].get("select", "box")        # box: tinted box behind; tint: XP's blue icon tint
+        if sel and select == "box":
             cr.save()
             cr.set_source_rgba(*rgb(t["menu"]["selection"]), 0.45)
             rr = ui.px(t["radius"]["button"], s)
@@ -183,7 +184,7 @@ class Desktop(Gtk.Window):
             cr.restore()
         Gdk.cairo_set_source_pixbuf(cr, pb, ix, iy)
         cr.paint()
-        if sel and t["id"] == "classic":            # XP tints the selected icon blue
+        if sel and select == "tint":                # XP tints the selected icon blue
             cr.save()
             Gdk.cairo_set_source_pixbuf(cr, pb, ix, iy)
             pat = cr.get_source()
@@ -194,8 +195,9 @@ class Desktop(Gtk.Window):
         layout = PangoCairo.create_layout(cr)
         fd = Pango.FontDescription(t["font"]["family"])
         fd.set_absolute_size(t["font"]["size"] * s * Pango.SCALE)
-        if t["id"] != "classic":
-            fd.set_weight(Pango.Weight.BOLD if t["id"] == "cartoon" else Pango.Weight.SEMIBOLD)
+        weight = t["icons"].get("label_weight", "semibold")
+        if weight != "normal":
+            fd.set_weight(Pango.Weight.BOLD if weight == "bold" else Pango.Weight.SEMIBOLD)
         layout.set_font_description(fd)
         layout.set_width(int((w - ui.px(6, s)) * Pango.SCALE))
         layout.set_alignment(Pango.Alignment.CENTER)
@@ -217,7 +219,7 @@ class Desktop(Gtk.Window):
             self.round_rect(cr, left - pad, ly - ui.px(1, s), tw + 2 * pad, th + ui.px(3, s), (th + ui.px(3, s)) / 2)
             cr.fill()
             cr.restore()
-            fg = "#FFFFFF"
+            fg = t["icons"].get("label_fg", "#FFFFFF")
         elif style == "sticker":                    # Cartoon: white sticker, ink rim, hard shadow
             pad, lw, sh = ui.px(7, s), max(2, ui.px(2.5, s)), ui.px(3, s)
             bx, by, bw, bh = left - pad, ly - ui.px(2, s), tw + 2 * pad, th + ui.px(4, s)

@@ -184,7 +184,7 @@ class ControlPanel(Gtk.Window):
         box.pack_start(Gtk.Label(label="Classic is the real XP look. Friendly is the easiest to read. Cartoon is the loudest.", xalign=0), False, False, 0)
         row = Gtk.Box(spacing=ui.px(16), homogeneous=True)
         cur = ui.current_theme()
-        for tid in ui.THEME_IDS:
+        for tid in ui.theme_ids():
             t = ui.tokens(tid)
             b = Gtk.Button()
             b.get_style_context().add_class("alakai-tile")

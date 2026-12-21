@@ -58,6 +58,7 @@ class Geo:
     def __init__(self, t, s):
         self.t, self.s = t, s
         self.id = t["id"]
+        self.painter = t.get("painter", t["id"])     # which painter draws this theme
         self.T = self.p(t["titlebar"]["height"])
         self.B = self.p(t["window"]["frame_width"])
         self.R = self.p(t["radius"]["window_top"])
@@ -67,11 +68,114 @@ class Geo:
         self.CL = max(self.R, self.B) + 2
         self.CB = max(self.Rb, self.B)
         # title buttons: (size, gap before it, right margin)
-        self.btn = {"classic": (21, 2, 5), "friendly": (24, 6, 8), "cartoon": (28, 6, 8)}[self.id]
+        self.btn = {"classic": (21, 2, 5), "friendly": (24, 6, 8), "cartoon": (28, 6, 8)}[self.painter]
         self.btn = tuple(self.p(v) for v in self.btn)
 
     def p(self, v):
         return max(1, round(v * self.s)) if v else 0
+
+
+FRIENDLY_PALETTE = {
+    # window frame and title buttons (frame_friendly, button_friendly, themerc)
+    "frame_top": "#5CB3FF",
+    "frame_bot": "#2A6FE6",
+    "frame_edge": "#1B54C4",
+    "frame_top_inactive": "#C9D8EE",
+    "frame_bot_inactive": "#A9BEDF",
+    "frame_edge_inactive": "#93A9CC",
+    "close": "#FF6A5E",
+    "close_inactive": "#E8A6A6",
+    "glyph": "#FFFFFF",
+    "title_shadow": "#1446A8",
+    "title_shadow_inactive": "#9FB3D6",
+    "title_fg_inactive": "#FFFFFF",
+    # GTK CSS (FRIENDLY_CSS)
+    "focus": "rgba(47,125,240,0.6)",
+    "text": "#1F2D46",
+    "btn_border": "#BCD0EE",
+    "surface": "#FFFFFF",
+    "btn_bot": "#EEF4FF",
+    "btn_shadow": "rgba(30,70,140,0.12)",
+    "tile_bot": "#F1F6FF",
+    "field_border": "#C9DAF2",
+    "go_light": "#5BD36E",
+    "go": "#2DB84F",
+    "go_dark": "#22A447",
+    "btn_hover_bot": "#DDEBFF",
+    "btn_hover_border": "#8FB4EE",
+    "btn_active": "#CFE2FF",
+    "soft": "#E3EEFF",
+    "btn_active_shadow": "rgba(30,70,140,0.2)",
+    "disabled_fg": "#9AA6BA",
+    "disabled_bg": "#F3F6FB",
+    "on_accent": "#FFFFFF",
+    "go_border": "#1F9A41",
+    "go_text_shadow": "rgba(0,0,0,0.2)",
+    "go_hover": "#6FE281",
+    "go_hover2": "#36C65A",
+    "danger_border": "#C73030",
+    "danger_light": "#FF7A7A",
+    "danger": "#E04444",
+    "accent": "#2F7DF0",
+    "check_border": "#9FBDE8",
+    "trough": "#E3EAF5",
+    "slider_shadow": "rgba(0,0,0,0.25)",
+    "scale_trough": "#DCE6F5",
+    "scroll": "#B9CBE8",
+    "scroll_hover": "#8FAEDD",
+    "pane": "#EAF2FF",
+    "line": "#D3E1F7",
+    "tooltip_bg": "#1F2D46",
+    "tooltip_fg": "#FFFFFF",
+    "bar0": "#8EC5FF",
+    "bar1": "#4D97F5",
+    "bar2": "#3A86F0",
+    "bar3": "#2C75E8",
+    "bar4": "#1E63DA",
+    "bar5": "#1D5ED2",
+    "bar6": "#1A55C2",
+    "task_top": "rgba(255,255,255,0.32)",
+    "task_bot": "rgba(255,255,255,0.12)",
+    "task_border": "rgba(255,255,255,0.35)",
+    "task_hover_top": "rgba(255,255,255,0.45)",
+    "task_hover_bot": "rgba(255,255,255,0.22)",
+    "task_on_top": "rgba(10,40,120,0.45)",
+    "task_on_bot": "rgba(10,40,120,0.25)",
+    "task_on_border": "rgba(255,255,255,0.25)",
+    "gold": "#FFD23F",
+    "tray": "rgba(0,30,90,0.22)",
+    "menu_border": "#1B54C4",
+    "head0": "#7CC2FF",
+    "head1": "#3D8CF3",
+    "head2": "#2F7DF0",
+    "head3": "#2A6FE6",
+    "head_shadow": "rgba(10,40,120,0.5)",
+    "rule0": "#FFD23F",
+    "rule1": "#FF9F43",
+    "rule2": "#FF6A5E",
+    "menu_right": "#E6F0FF",
+    "menu_right_fg": "#18407F",
+    "menu_sep": "#D8E5F8",
+    "foot0": "#2F7DF0",
+    "foot1": "#1E63DA",
+    "glass_hover": "rgba(255,255,255,0.22)",
+    "dialog_body": "#F4F8FF",
+    "tile_shadow": "rgba(30,70,140,0.10)",
+    "heading": "#1E63DA",
+    "taskpane_top": "#DDEBFF",
+    "taskpane_bot": "#C7DCFB",
+}
+
+
+def palette(t):
+    """Colours of the glossy (friendly) painter: Friendly's own, with the theme's
+    [palette] table on top (unknown roles are refused, to catch typos)."""
+    p = dict(FRIENDLY_PALETTE)
+    for k, v in t.get("palette", {}).items():
+        if k not in p:
+            raise SystemExit(f"{t['id']}: unknown palette role {k}")
+        p[k] = v
+    return p
 
 
 # ------------------------------------------------------------------ frames
@@ -114,9 +218,9 @@ def frame_classic(g, cr, active):
 
 
 def frame_friendly(g, cr, active):
-    W, H, T, B, R, Rb = g.W, g.H, g.T, g.B, g.R, g.Rb
-    top, bot = ("#5CB3FF", "#2A6FE6") if active else ("#C9D8EE", "#A9BEDF")
-    edge = "#1B54C4" if active else "#93A9CC"
+    W, H, T, B, R, Rb, P = g.W, g.H, g.T, g.B, g.R, g.Rb, palette(g.t)
+    top, bot = (P["frame_top"], P["frame_bot"]) if active else (P["frame_top_inactive"], P["frame_bot_inactive"])
+    edge = P["frame_edge"] if active else P["frame_edge_inactive"]
     rounded(cr, 0, 0, W, H, R, Rb)
     src(cr, edge)
     cr.fill()
@@ -138,6 +242,16 @@ def frame_friendly(g, cr, active):
     src(cr, g.t["window"]["body"])
     cr.rectangle(B, T, W - 2 * B, H - T - B)
     cr.fill()
+    if g.t["titlebar"].get("rivets"):      # a spaceship panel: two small rivet dots at each end
+        rv = g.t["titlebar"]["rivets"]
+        rr = max(1.5, g.p(2.2))
+        for x in (R + g.p(2), R + g.p(10), W - R - g.p(2), W - R - g.p(10)):
+            cr.arc(x, T - g.p(7), rr, 0, 2 * math.pi)
+            src(cr, rv if active else mix(rv, bot, 0.6))
+            cr.fill()
+            cr.arc(x - rr * 0.3, T - g.p(7) - rr * 0.3, rr * 0.4, 0, 2 * math.pi)
+            src(cr, "#FFFFFF", 0.7 if active else 0.3)
+            cr.fill()
 
 
 def frame_cartoon(g, cr, active):
@@ -179,7 +293,7 @@ FRAMES = {"classic": frame_classic, "friendly": frame_friendly, "cartoon": frame
 def draw_window(g, active):
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, g.W + g.sh, g.H + g.sh)
     cr = cairo.Context(surf)
-    FRAMES[g.id](g, cr, active)
+    FRAMES[g.painter](g, cr, active)
     return surf
 
 
@@ -295,9 +409,11 @@ def button_classic(g, cr, kind, state, active, x, y, n):
 
 def button_friendly(g, cr, kind, state, active, x, y, n):
     """Round jelly buttons: coral close, glassy white min/max."""
+    P = palette(g.t)
+    bubble = g.t["titlebar"].get("buttons") == "bubble"
     cx, cy, r = x + n / 2, y + n / 2, n / 2 - 0.5
     if kind == "close":
-        base = "#FF6A5E" if active else "#E8A6A6"
+        base = P["close"] if active else P["close_inactive"]
         k = {"normal": 1.0, "prelight": 1.12, "pressed": 0.85}[state]
         cr.arc(cx, cy, r, 0, 2 * math.pi)
         cr.set_source(vgrad(y, y + n, [(0, bright(lighten(base, 0.2), k)), (1, bright(darken(base, 0.15), k))]))
@@ -321,8 +437,16 @@ def button_friendly(g, cr, kind, state, active, x, y, n):
     cr.restore()
     src(cr, "#FFFFFF", 0.35)
     cr.fill()
+    if bubble:      # bubble glass: a bright rim and a small second glint low on the right
+        cr.arc(cx, cy, r - 1, 0, 2 * math.pi)
+        src(cr, "#FFFFFF", 0.55 if active else 0.3)
+        cr.set_line_width(max(1, g.p(1.2)))
+        cr.stroke()
+        cr.arc(cx + r * 0.42, cy + r * 0.42, max(1, r * 0.13), 0, 2 * math.pi)
+        src(cr, "#FFFFFF", 0.75 if active else 0.35)
+        cr.fill()
     gs = n * 0.34
-    glyph(cr, kind, cx - gs / 2, cy - gs / 2, gs, max(2, g.p(2.2)), "#FFFFFF", cairo.LINE_CAP_ROUND)
+    glyph(cr, kind, cx - gs / 2, cy - gs / 2, gs, max(2, g.p(2.2)), P["glyph"], cairo.LINE_CAP_ROUND)
 
 
 def button_cartoon(g, cr, kind, state, active, x, y, n):
@@ -361,15 +485,15 @@ BUTTONS = {"classic": button_classic, "friendly": button_friendly, "cartoon": bu
 def write_buttons(g, d, suf, active, title_bg):
     size, gap, _margin = g.btn
     w, T = size + gap, g.T
-    y = (T - size) // 2 - (g.p(1) if g.id == "cartoon" else 0)
-    if g.id == "classic":
+    y = (T - size) // 2 - (g.p(1) if g.painter == "cartoon" else 0)
+    if g.painter == "classic":
         y = round(5 * g.s)
     for kind in ("close", "hide", "maximize", "maximize-toggled", "menu"):
         for state in ("normal", "prelight", "pressed"):
             if state != "normal" and not active:
                 continue
             tag = suf if state == "normal" else state
-            bw = w if kind != "menu" else g.p(26 if g.id == "classic" else 30)
+            bw = w if kind != "menu" else g.p(26 if g.painter == "classic" else 30)
             surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, bw, T)
             cr = cairo.Context(surf)
             pat = cairo.SurfacePattern(title_bg)
@@ -377,7 +501,7 @@ def write_buttons(g, d, suf, active, title_bg):
             cr.set_source(pat)
             cr.paint()
             if kind != "menu":
-                BUTTONS[g.id](g, cr, kind, state, active, gap, y, size)
+                BUTTONS[g.painter](g, cr, kind, state, active, gap, y, size)
             surf.write_to_png(os.path.join(d, f"{kind}-{tag}.png"))
 
 
@@ -392,9 +516,10 @@ def write_xfwm4(t, s, d):
         title_bg = cairo.ImageSurface.create_from_png(os.path.join(d, f"title-3-{suf}.png"))
         write_buttons(g, d, suf, active, title_bg)
     fg = t["titlebar"]["fg"]
-    shadow = {"classic": ("true", "#0F1089", "#7F97D6"), "friendly": ("true", "#1446A8", "#9FB3D6"),
-              "cartoon": ("false", INK, INK)}[g.id]
-    inactive_fg = {"classic": "#D8E4F8", "friendly": "#FFFFFF", "cartoon": "#6B6578"}[g.id]
+    P = palette(t)
+    shadow = {"classic": ("true", "#0F1089", "#7F97D6"), "friendly": ("true", P["title_shadow"], P["title_shadow_inactive"]),
+              "cartoon": ("false", INK, INK)}[g.painter]
+    inactive_fg = {"classic": "#D8E4F8", "friendly": P["title_fg_inactive"], "cartoon": "#6B6578"}[g.painter]
     with open(os.path.join(d, "themerc"), "w") as fh:
         fh.write(f"""# Alakai XP {t['name']} (generated by tools/make-theme.py; do not edit)
 active_text_color={fg}
@@ -405,10 +530,10 @@ title_shadow_active={shadow[0]}
 title_shadow_inactive=false
 title_alignment=left
 title_horizontal_offset={g.p(3)}
-title_vertical_offset_active={g.p(1) if g.id == 'classic' else 0}
-title_vertical_offset_inactive={g.p(1) if g.id == 'classic' else 0}
+title_vertical_offset_active={g.p(1) if g.painter == 'classic' else 0}
+title_vertical_offset_inactive={g.p(1) if g.painter == 'classic' else 0}
 full_width_title=true
-button_offset={g.CL - g.btn[1] + (g.p(2) if g.id == 'classic' else 0)}
+button_offset={g.CL - g.btn[1] + (g.p(2) if g.painter == 'classic' else 0)}
 button_spacing=0
 show_app_icon=true
 maximized_offset=0
@@ -426,20 +551,20 @@ def start_button(t, s, path, state, logo_png):
     h = g.p(t["taskbar"]["height"])
     f = t["font"]
     italic = "italic" in f["start_label_style"]
-    px = g.p({"classic": 18, "friendly": 17, "cartoon": 19}[g.id])
-    ext = text_size(f["family"] if g.id != "classic" else "PT Sans", px, "start", True, italic)
-    logo = g.p({"classic": 20, "friendly": 22, "cartoon": 24}[g.id])
+    px = g.p({"classic": 18, "friendly": 17, "cartoon": 19}[g.painter])
+    ext = text_size(f["family"] if g.painter != "classic" else "PT Sans", px, "start", True, italic)
+    logo = g.p({"classic": 20, "friendly": 22, "cartoon": 24}[g.painter])
     pad, gap = g.p(9), g.p(6)
-    tail = {"classic": g.p(20), "friendly": g.p(14), "cartoon": g.p(16)}[g.id]
+    tail = {"classic": g.p(20), "friendly": g.p(14), "cartoon": g.p(16)}[g.painter]
     w = pad + logo + gap + math.ceil(ext.x_advance) + tail
-    sh = g.p(3) if g.id == "cartoon" else 0
+    sh = g.p(3) if g.painter == "cartoon" else 0
     surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, w + sh, h)
     cr = cairo.Context(surf)
     k = {"normal": 1.0, "hover": 1.12, "pressed": 0.85}[state]
     dy = g.p(1) if state == "pressed" else 0
-    family = "PT Sans" if g.id == "classic" else f["family"]
+    family = "PT Sans" if g.painter == "classic" else f["family"]
 
-    if g.id == "classic":
+    if g.painter == "classic":
         rr = g.p(14)
 
         def shape():
@@ -467,7 +592,7 @@ def start_button(t, s, path, state, logo_png):
         cr.rectangle(0, 0, 1, h)
         cr.fill()
         cr.restore()
-    elif g.id == "friendly":
+    elif g.painter == "friendly":
         m = g.p(5)
         bh = h - 2 * m
         base = t["start"]["bg"]
@@ -499,7 +624,7 @@ def start_button(t, s, path, state, logo_png):
     lg = cairo.ImageSurface.create_from_png(logo_png)
     cr.save()
     sc = logo / lg.get_width()
-    cr.translate(pad + (dy if g.id == "cartoon" else 0), (h - sh - logo) / 2 + dy)
+    cr.translate(pad + (dy if g.painter == "cartoon" else 0), (h - sh - logo) / 2 + dy)
     cr.scale(sc, sc)
     cr.set_source_surface(lg, 0, 0)
     cr.paint()
@@ -508,10 +633,10 @@ def start_button(t, s, path, state, logo_png):
     cr.select_font_face(family, cairo.FONT_SLANT_ITALIC if italic else cairo.FONT_SLANT_NORMAL,
                         cairo.FONT_WEIGHT_BOLD)
     cr.set_font_size(px)
-    x = pad + logo + gap + (dy if g.id == "cartoon" else 0)
+    x = pad + logo + gap + (dy if g.painter == "cartoon" else 0)
     y = (h - sh) / 2 - (ext.y_bearing + ext.height / 2) + dy
-    if g.id != "cartoon":
-        src(cr, "#000000", 0.5 if g.id == "classic" else 0.3)
+    if g.painter != "cartoon":
+        src(cr, "#000000", 0.5 if g.painter == "classic" else 0.3)
         cr.move_to(x + 1, y + 1)
         cr.show_text("start")
     src(cr, t["start"]["fg"])
@@ -770,130 +895,138 @@ button.alakai-tile:hover { box-shadow: inset -1px 1px #FFF0CF, inset 1px 2px #FD
 """
 
 
-def css_friendly(t):
-    return """
-* { outline-color: rgba(47,125,240,0.6); outline-width: 2px; -gtk-outline-radius: 10px; }
+FRIENDLY_CSS = """
+* { outline-color: @@focus@@; outline-width: 2px; -gtk-outline-radius: 10px; }
 
 button {
-  padding: 4px 16px; min-height: 32px; min-width: 32px; border-radius: 10px; color: #1F2D46;
-  border: 1px solid #BCD0EE; background-image: linear-gradient(to bottom, #FFFFFF, #EEF4FF);
-  box-shadow: 0 1px rgba(30,70,140,0.12);
+  padding: 4px 16px; min-height: 32px; min-width: 32px; border-radius: 10px; color: @@text@@;
+  border: 1px solid @@btn_border@@; background-image: linear-gradient(to bottom, @@surface@@, @@btn_bot@@);
+  box-shadow: 0 1px @@btn_shadow@@;
 }
-button:backdrop { background-image: linear-gradient(to bottom, #FFFFFF, #EEF4FF); border-color: #BCD0EE; color: #1F2D46; }
-button.alakai-tile:backdrop { background-image: linear-gradient(to bottom, #FFFFFF, #F1F6FF); border-color: #C9DAF2; }
-button.suggested-action:backdrop { background-image: linear-gradient(to bottom, #5BD36E, #2DB84F 55%, #22A447); }
-button:hover { background-image: linear-gradient(to bottom, #FFFFFF, #DDEBFF); border-color: #8FB4EE; }
-button:active, button:checked { background-image: linear-gradient(to bottom, #CFE2FF, #E3EEFF); box-shadow: inset 0 1px 2px rgba(30,70,140,0.2); }
-button:disabled { color: #9AA6BA; background-image: linear-gradient(#F3F6FB, #F3F6FB); }
+button:backdrop { background-image: linear-gradient(to bottom, @@surface@@, @@btn_bot@@); border-color: @@btn_border@@; color: @@text@@; }
+button.alakai-tile:backdrop { background-image: linear-gradient(to bottom, @@surface@@, @@tile_bot@@); border-color: @@field_border@@; }
+button.suggested-action:backdrop { background-image: linear-gradient(to bottom, @@go_light@@, @@go@@ 55%, @@go_dark@@); }
+button:hover { background-image: linear-gradient(to bottom, @@surface@@, @@btn_hover_bot@@); border-color: @@btn_hover_border@@; }
+button:active, button:checked { background-image: linear-gradient(to bottom, @@btn_active@@, @@soft@@); box-shadow: inset 0 1px 2px @@btn_active_shadow@@; }
+button:disabled { color: @@disabled_fg@@; background-image: linear-gradient(@@disabled_bg@@, @@disabled_bg@@); }
 button.flat { border-color: transparent; background-image: none; background: transparent; box-shadow: none; }
-button.flat:hover { background: #E3EEFF; }
-button.suggested-action { color: #FFFFFF; border-color: #1F9A41;
-  background-image: linear-gradient(to bottom, #5BD36E, #2DB84F 55%, #22A447); text-shadow: 0 1px rgba(0,0,0,0.2); }
-button.suggested-action:hover { background-image: linear-gradient(to bottom, #6FE281, #36C65A); }
-button.suggested-action label { color: #FFFFFF; }
-button.destructive-action { color: #FFFFFF; border-color: #C73030; background-image: linear-gradient(#FF7A7A, #E04444); }
+button.flat:hover { background: @@soft@@; }
+button.suggested-action { color: @@on_accent@@; border-color: @@go_border@@;
+  background-image: linear-gradient(to bottom, @@go_light@@, @@go@@ 55%, @@go_dark@@); text-shadow: 0 1px @@go_text_shadow@@; }
+button.suggested-action:hover { background-image: linear-gradient(to bottom, @@go_hover@@, @@go_hover2@@); }
+button.suggested-action label { color: @@on_accent@@; }
+button.destructive-action { color: @@on_accent@@; border-color: @@danger_border@@; background-image: linear-gradient(@@danger_light@@, @@danger@@); }
 button.titlebutton { border: none; background: none; box-shadow: none; }
 
 entry, spinbutton:not(.vertical) {
-  min-height: 34px; background: #FFFFFF; color: #1F2D46; border-radius: 10px; border: 2px solid #C9DAF2; box-shadow: none; padding: 0 10px;
+  min-height: 34px; background: @@surface@@; color: @@text@@; border-radius: 10px; border: 2px solid @@field_border@@; box-shadow: none; padding: 0 10px;
 }
-entry:focus { border-color: #2F7DF0; }
-check, radio { min-width: 20px; min-height: 20px; border: 2px solid #9FBDE8; background: #FFFFFF; color: #FFFFFF; }
+entry:focus { border-color: @@accent@@; }
+check, radio { min-width: 20px; min-height: 20px; border: 2px solid @@check_border@@; background: @@surface@@; color: @@on_accent@@; }
 check { border-radius: 6px; }
-check:checked, radio:checked { background: #2DB84F; border-color: #22A447; color: #FFFFFF; }
-switch { border-radius: 999px; border: 2px solid #C9DAF2; background: #E3EAF5; min-width: 46px; }
-switch:checked { background: #2DB84F; border-color: #22A447; }
-switch slider { border-radius: 999px; background: #FFFFFF; border: none; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
-progressbar trough { min-height: 14px; border-radius: 999px; background: #E3EAF5; border: none; }
+check:checked, radio:checked { background: @@go@@; border-color: @@go_dark@@; color: @@on_accent@@; }
+switch { border-radius: 999px; border: 2px solid @@field_border@@; background: @@trough@@; min-width: 46px; }
+switch:checked { background: @@go@@; border-color: @@go_dark@@; }
+switch slider { border-radius: 999px; background: @@surface@@; border: none; box-shadow: 0 1px 3px @@slider_shadow@@; }
+progressbar trough { min-height: 14px; border-radius: 999px; background: @@trough@@; border: none; }
 progressbar progress { min-height: 14px; border-radius: 999px; border: none;
-  background-image: linear-gradient(to bottom, #6FE281, #2DB84F); }
-scale trough { background: #DCE6F5; border-radius: 999px; min-height: 6px; }
-scale highlight { background: #2F7DF0; border-radius: 999px; }
-scale slider { min-width: 22px; min-height: 22px; border-radius: 999px; background: #FFFFFF; border: 2px solid #2F7DF0; }
+  background-image: linear-gradient(to bottom, @@go_hover@@, @@go@@); }
+scale trough { background: @@scale_trough@@; border-radius: 999px; min-height: 6px; }
+scale highlight { background: @@accent@@; border-radius: 999px; }
+scale slider { min-width: 22px; min-height: 22px; border-radius: 999px; background: @@surface@@; border: 2px solid @@accent@@; }
 scrollbar { background: transparent; border: none; }
-scrollbar slider { min-width: 10px; min-height: 10px; border-radius: 999px; background: #B9CBE8; border: 2px solid transparent; }
-scrollbar slider:hover { background: #8FAEDD; }
+scrollbar slider { min-width: 10px; min-height: 10px; border-radius: 999px; background: @@scroll@@; border: 2px solid transparent; }
+scrollbar slider:hover { background: @@scroll_hover@@; }
 
-menubar, .menubar { background: #EAF2FF; padding: 2px; }
+menubar, .menubar { background: @@pane@@; padding: 2px; }
 menubar > menuitem { padding: 4px 12px; border-radius: 8px; }
-menubar > menuitem:hover { background: #2F7DF0; color: #FFFFFF; }
-menu, .menu, .context-menu { background: #FFFFFF; color: #1F2D46; border: 1px solid #BCD0EE; border-radius: 12px; padding: 6px; }
+menubar > menuitem:hover { background: @@accent@@; color: @@on_accent@@; }
+menu, .menu, .context-menu { background: @@surface@@; color: @@text@@; border: 1px solid @@btn_border@@; border-radius: 12px; padding: 6px; }
 menu menuitem, .menu menuitem { min-height: 30px; padding: 2px 14px; border-radius: 8px; }
-menu menuitem:hover, .menu menuitem:hover { background: #2F7DF0; color: #FFFFFF; }
-popover, popover.background { background: #FFFFFF; border: 1px solid #BCD0EE; border-radius: 14px; }
+menu menuitem:hover, .menu menuitem:hover { background: @@accent@@; color: @@on_accent@@; }
+popover, popover.background { background: @@surface@@; border: 1px solid @@btn_border@@; border-radius: 14px; }
 toolbar, .toolbar, headerbar, .titlebar, actionbar, statusbar, .primary-toolbar {
-  background: #EAF2FF; color: #1F2D46; border-color: #D3E1F7; box-shadow: none;
+  background: @@pane@@; color: @@text@@; border-color: @@line@@; box-shadow: none;
 }
-.sidebar, placessidebar, placessidebar list, .sidebar list { background: #EAF2FF; }
+.sidebar, placessidebar, placessidebar list, .sidebar list { background: @@pane@@; }
 placessidebar row { border-radius: 8px; margin: 1px 4px; }
-notebook > header { background: #EAF2FF; border: none; }
+notebook > header { background: @@pane@@; border: none; }
 notebook > header tab { padding: 6px 14px; border-radius: 10px 10px 0 0; }
-notebook > header tab:checked { background: #FFFFFF; box-shadow: inset 0 -3px #2F7DF0; }
-tooltip, tooltip.background { background: #1F2D46; color: #FFFFFF; border-radius: 8px; border: none; padding: 4px 8px; }
-frame > border { border: 1px solid #D3E1F7; border-radius: 12px; }
+notebook > header tab:checked { background: @@surface@@; box-shadow: inset 0 -3px @@accent@@; }
+tooltip, tooltip.background { background: @@tooltip_bg@@; color: @@tooltip_fg@@; border-radius: 8px; border: none; padding: 4px 8px; }
+frame > border { border: 1px solid @@line@@; border-radius: 12px; }
 
 /* ---------------- taskbar: glossy blue glass */
 .xfce4-panel.background, #XfcePanelWindow {
-  background-image: linear-gradient(to bottom, #8EC5FF 0, #4D97F5 3%, #3A86F0 12%, #2C75E8 48%, #1E63DA 52%, #1D5ED2 90%, #1A55C2);
-  border: none; color: #FFFFFF;
+  background-image: linear-gradient(to bottom, @@bar0@@ 0, @@bar1@@ 3%, @@bar2@@ 12%, @@bar3@@ 48%, @@bar4@@ 52%, @@bar5@@ 90%, @@bar6@@);
+  border: none; color: @@on_accent@@;
 }
 .xfce4-panel button { min-height: 0; min-width: 0; box-shadow: none; border: none; background: transparent; background-image: none; }
-.xfce4-panel button, .xfce4-panel label { color: #FFFFFF; }
+.xfce4-panel button, .xfce4-panel label { color: @@on_accent@@; }
 #tasklist-2 button {
   margin: 5px 3px; padding: 0 12px; min-width: 170px; border-radius: 10px;
-  background-image: linear-gradient(to bottom, rgba(255,255,255,0.32), rgba(255,255,255,0.12));
-  border: 1px solid rgba(255,255,255,0.35);
+  background-image: linear-gradient(to bottom, @@task_top@@, @@task_bot@@);
+  border: 1px solid @@task_border@@;
 }
-#tasklist-2 button:hover { background-image: linear-gradient(to bottom, rgba(255,255,255,0.45), rgba(255,255,255,0.22)); }
-#tasklist-2 button:checked { background-image: linear-gradient(to bottom, rgba(10,40,120,0.45), rgba(10,40,120,0.25));
-  border-color: rgba(255,255,255,0.25); box-shadow: inset 0 -3px #FFD23F; }
-#tasklist-2 button label { color: #FFFFFF; font-weight: bold; }
-#systray-4 > *, #pulseaudio-5 > *, #power-manager-plugin-6 button, #clock-7 > * { background: rgba(0,30,90,0.22); }
+#tasklist-2 button:hover { background-image: linear-gradient(to bottom, @@task_hover_top@@, @@task_hover_bot@@); }
+#tasklist-2 button:checked { background-image: linear-gradient(to bottom, @@task_on_top@@, @@task_on_bot@@);
+  border-color: @@task_on_border@@; box-shadow: inset 0 -3px @@gold@@; }
+#tasklist-2 button label { color: @@on_accent@@; font-weight: bold; }
+#systray-4 > *, #pulseaudio-5 > *, #power-manager-plugin-6 button, #clock-7 > * { background: @@tray@@; }
 #systray-4 > * { border-radius: 12px 0 0 12px; padding-left: 10px; margin: 5px 0 5px 6px; }
 #pulseaudio-5 > *, #power-manager-plugin-6 button { margin: 5px 0; border-radius: 0; padding: 0 4px; }
 #clock-7 > * { border-radius: 0 12px 12px 0; margin: 5px 6px 5px 0; }
-#clock-7 label, #clock-7 button { color: #FFFFFF; padding: 0 10px; font-weight: bold; }
+#clock-7 label, #clock-7 button { color: @@on_accent@@; padding: 0 10px; font-weight: bold; }
 
 /* ---------------- Start menu */
-.alakai-start { background: #FFFFFF; border: 1px solid #1B54C4; border-radius: 18px 18px 0 0; }
+.alakai-start { background: @@surface@@; border: 1px solid @@menu_border@@; border-radius: 18px 18px 0 0; }
 .alakai-start-header { padding: 12px 14px; border-radius: 17px 17px 0 0;
-  background-image: linear-gradient(to bottom, #7CC2FF, #3D8CF3 45%, #2F7DF0 55%, #2A6FE6); }
-.alakai-start-header label { color: #FFFFFF; font-weight: 800; font-size: 19px; text-shadow: 0 1px rgba(10,40,120,0.5); }
-.alakai-start-picture { border: 3px solid #FFFFFF; border-radius: 999px; background: #FFFFFF; }
-.alakai-start-rule { min-height: 3px; background-image: linear-gradient(to right, #FFD23F, #FF9F43, #FF6A5E); }
-.alakai-start-left { background: #FFFFFF; padding: 8px 4px; }
-.alakai-start-right { background: #E6F0FF; padding: 8px 4px; }
+  background-image: linear-gradient(to bottom, @@head0@@, @@head1@@ 45%, @@head2@@ 55%, @@head3@@); }
+.alakai-start-header label { color: @@on_accent@@; font-weight: 800; font-size: 19px; text-shadow: 0 1px @@head_shadow@@; }
+.alakai-start-picture { border: 3px solid @@on_accent@@; border-radius: 999px; background: @@surface@@; }
+.alakai-start-rule { min-height: 3px; background-image: linear-gradient(to right, @@rule0@@, @@rule1@@, @@rule2@@); }
+.alakai-start-left { background: @@surface@@; padding: 8px 4px; }
+.alakai-start-right { background: @@menu_right@@; padding: 8px 4px; }
 .alakai-start button { border: none; background: transparent; background-image: none; box-shadow: none; padding: 5px 10px; border-radius: 12px; min-height: 0; }
-.alakai-start button label { color: #1F2D46; }
-.alakai-start-right button label { color: #18407F; font-weight: bold; }
-.alakai-start-left button:hover, .alakai-start-right button:hover { background: #2F7DF0; }
-.alakai-start-left button:hover label, .alakai-start-right button:hover label { color: #FFFFFF; }
-.alakai-start .alakai-sep { background: #D8E5F8; min-height: 2px; margin: 6px 12px; border-radius: 2px; }
-.alakai-start .alakai-allprograms { background: #EAF2FF; }
+.alakai-start button label { color: @@text@@; }
+.alakai-start-right button label { color: @@menu_right_fg@@; font-weight: bold; }
+.alakai-start-left button:hover, .alakai-start-right button:hover { background: @@accent@@; }
+.alakai-start-left button:hover label, .alakai-start-right button:hover label { color: @@on_accent@@; }
+.alakai-start .alakai-sep { background: @@menu_sep@@; min-height: 2px; margin: 6px 12px; border-radius: 2px; }
+.alakai-start .alakai-allprograms { background: @@pane@@; }
 .alakai-start .alakai-allprograms label { font-weight: bold; }
-.alakai-start-footer { padding: 8px 10px; background-image: linear-gradient(to bottom, #2F7DF0, #1E63DA); }
+.alakai-start-footer { padding: 8px 10px; background-image: linear-gradient(to bottom, @@foot0@@, @@foot1@@); }
 .alakai-start-footer button { background: transparent; background-image: none; border: none; box-shadow: none; border-radius: 12px; padding: 4px 10px; }
-.alakai-start-footer button:hover { background: rgba(255,255,255,0.22); }
-.alakai-start-footer button label { color: #FFFFFF; font-weight: bold; }
+.alakai-start-footer button:hover { background: @@glass_hover@@; }
+.alakai-start-footer button label { color: @@on_accent@@; font-weight: bold; }
 
-.alakai-xpdialog { background: #FFFFFF; border: 2px solid #2F7DF0; border-radius: 16px; }
-.alakai-xpdialog-head { border-radius: 14px 14px 0 0; padding: 14px 18px; background-image: linear-gradient(to bottom, #7CC2FF, #2F7DF0); }
-.alakai-xpdialog-head label { color: #FFFFFF; font-size: 20px; font-weight: 800; }
-.alakai-xpdialog-body { padding: 24px 20px; background: #F4F8FF; }
-.alakai-xpdialog-body button { border-radius: 18px; background-image: linear-gradient(#FFFFFF, #EEF4FF); }
-.alakai-xpdialog-foot { padding: 10px 18px; background: #EAF2FF; border-radius: 0 0 14px 14px; }
+.alakai-xpdialog { background: @@surface@@; border: 2px solid @@accent@@; border-radius: 16px; }
+.alakai-xpdialog-head { border-radius: 14px 14px 0 0; padding: 14px 18px; background-image: linear-gradient(to bottom, @@head0@@, @@head2@@); }
+.alakai-xpdialog-head label { color: @@on_accent@@; font-size: 20px; font-weight: 800; }
+.alakai-xpdialog-body { padding: 24px 20px; background: @@dialog_body@@; }
+.alakai-xpdialog-body button { border-radius: 18px; background-image: linear-gradient(@@surface@@, @@btn_bot@@); }
+.alakai-xpdialog-foot { padding: 10px 18px; background: @@pane@@; border-radius: 0 0 14px 14px; }
 
-.alakai-tile { background-image: linear-gradient(to bottom, #FFFFFF, #F1F6FF); border: 1px solid #C9DAF2; border-radius: 18px; padding: 14px;
-  box-shadow: 0 2px rgba(30,70,140,0.10); }
-button.alakai-tile:hover { border-color: #2F7DF0; background-image: linear-gradient(to bottom, #FFFFFF, #E3EEFF); }
-.alakai-heading, .alakai-heading:backdrop { font-size: 22px; font-weight: 800; color: #1E63DA; }
-.alakai-taskpane { background-image: linear-gradient(to bottom, #DDEBFF, #C7DCFB); padding: 12px; }
-.alakai-taskbox { background: #FFFFFF; border-radius: 14px; }
+.alakai-tile { background-image: linear-gradient(to bottom, @@surface@@, @@tile_bot@@); border: 1px solid @@field_border@@; border-radius: 18px; padding: 14px;
+  box-shadow: 0 2px @@tile_shadow@@; }
+button.alakai-tile:hover { border-color: @@accent@@; background-image: linear-gradient(to bottom, @@surface@@, @@soft@@); }
+.alakai-heading, .alakai-heading:backdrop { font-size: 22px; font-weight: 800; color: @@heading@@; }
+.alakai-taskpane { background-image: linear-gradient(to bottom, @@taskpane_top@@, @@taskpane_bot@@); padding: 12px; }
+.alakai-taskbox { background: @@surface@@; border-radius: 14px; }
 .alakai-taskbox-head { padding: 8px 12px; }
-.alakai-taskbox-head label { color: #1E63DA; font-weight: 800; }
+.alakai-taskbox-head label { color: @@heading@@; font-weight: 800; }
 .alakai-taskbox button { background: transparent; background-image: none; border: none; box-shadow: none; border-radius: 10px; }
-.alakai-taskbox button:hover { background: #E3EEFF; }
+.alakai-taskbox button:hover { background: @@soft@@; }
 """
+
+
+def css_friendly(t):
+    """Glossy glass. Every colour is a palette role (FRIENDLY_PALETTE), so a theme
+    with painter = "friendly" can reuse it with its own [palette] colours."""
+    css = FRIENDLY_CSS
+    for role, value in palette(t).items():
+        css = css.replace(f"@@{role}@@", value)
+    return css
 
 
 def css_cartoon(t):
@@ -1057,7 +1190,7 @@ def main():
                          f"Comment=Alakai XP {t['name']}\n\n[X-GNOME-Metatheme]\n"
                          f"GtkTheme={name}{suffix}\nMetacityTheme={name}{suffix}\n"
                          f"IconTheme=AlakaiXP-{t['name']}\n")
-            css = css_common(t) + CSS[t["id"]](t)
+            css = css_common(t) + CSS[t.get("painter", t["id"])](t)
             with open(os.path.join(d, "gtk-3.0", "gtk.css"), "w") as fh:
                 fh.write(css)
             # The battery plugin loads its own CSS above theme priority, so its rules
@@ -1070,7 +1203,7 @@ def main():
         td = os.path.join(out, "usr/share/alakai-xp/themes", t["id"])
         os.makedirs(td, exist_ok=True)
         shutil.copy(os.path.join(themes_dir, fn), os.path.join(td, "tokens.toml"))
-        logo = os.path.join(logo_dir, ("alakai-logo-cartoon" if t["id"] == "cartoon" else "alakai-logo") + "-64.png")
+        logo = os.path.join(logo_dir, t.get("logo", "alakai-logo") + "-64.png")
         for suffix, s in SCALES.items():
             for state in ("normal", "hover", "pressed"):
                 nm = "start" + ("" if state == "normal" else "-" + state) + suffix + ".png"

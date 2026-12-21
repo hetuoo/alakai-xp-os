@@ -171,9 +171,9 @@ class StartMenu(Gtk.Window):
         t = ui.tokens()
         s = ui.scale()
         self.t, self.s = t, s
-        tid = t["id"]
-        big = ui.px(32 if tid == "classic" else 40, s)
-        small = ui.px(24 if tid == "classic" else 28, s)
+        m = t.get("startmenu", {})        # sizes in px at 100%; defaults = the big themes
+        big = ui.px(m.get("icon_big", 40), s)
+        small = ui.px(m.get("icon_small", 28), s)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.get_style_context().add_class("alakai-start")
         self.add(box)
@@ -182,7 +182,7 @@ class StartMenu(Gtk.Window):
         head.get_style_context().add_class("alakai-start-header")
         pic = Gtk.Box()
         pic.get_style_context().add_class("alakai-start-picture")
-        pic.add(user_picture(ui.px(48 if tid == "classic" else 52, s)))
+        pic.add(user_picture(ui.px(m.get("picture", 52), s)))
         pic.set_valign(Gtk.Align.CENTER)
         head.pack_start(pic, False, False, 0)
         head.pack_start(Gtk.Label(label=ui.full_name(), xalign=0), True, True, 0)
@@ -195,7 +195,7 @@ class StartMenu(Gtk.Window):
         # left: pinned programs + All programs
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=ui.px(1, s))
         left.get_style_context().add_class("alakai-start-left")
-        left.set_size_request(ui.px(220 if tid == "classic" else 250, s), -1)
+        left.set_size_request(ui.px(m.get("left", 250), s), -1)
         for p in PINNED:
             if p is None:
                 left.pack_start(sep(), False, False, 0)
@@ -209,7 +209,7 @@ class StartMenu(Gtk.Window):
         hb = Gtk.Box(spacing=ui.px(8, s))
         hb.set_halign(Gtk.Align.CENTER)
         hb.pack_start(Gtk.Label(label="All Programs"), False, False, 0)
-        hb.pack_start(ui.image("alakai-all-programs", ui.px(20 if tid == "classic" else 24, s)), False, False, 0)
+        hb.pack_start(ui.image("alakai-all-programs", ui.px(m.get("allprograms_icon", 24), s)), False, False, 0)
         allp.add(hb)
         allp.connect("clicked", self.all_programs)
         left.pack_start(allp, False, False, ui.px(2, s))
@@ -217,7 +217,7 @@ class StartMenu(Gtk.Window):
         # right: places + settings
         right = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
         right.get_style_context().add_class("alakai-start-right")
-        right.set_size_request(ui.px(190 if tid == "classic" else 210, s), -1)
+        right.set_size_request(ui.px(m.get("right", 210), s), -1)
         for p in PLACES:
             if p is None:
                 right.pack_start(sep(), False, False, 0)
@@ -235,7 +235,7 @@ class StartMenu(Gtk.Window):
                                ("Log Off", "alakai-log-off", self.shell.logoff)):
             b = Gtk.Button()
             hb = Gtk.Box(spacing=ui.px(6, s))
-            hb.pack_start(ui.image(ic, ui.px(22 if tid == "classic" else 26, s)), False, False, 0)
+            hb.pack_start(ui.image(ic, ui.px(m.get("footer_icon", 26), s)), False, False, 0)
             hb.pack_start(Gtk.Label(label=label), False, False, 0)
             b.add(hb)
             b.connect("clicked", lambda _b, f=cmd: (self.hide(), f()))
@@ -398,6 +398,7 @@ class Dialog(Gtk.Window):
         super().__init__(title=title)
         s = ui.scale()
         t = ui.tokens()
+        dlg = t.get("dialog", {})
         self.backdrop = Backdrop()
         self.set_decorated(False)
         self.set_transient_for(self.backdrop)
@@ -421,7 +422,7 @@ class Dialog(Gtk.Window):
             b = Gtk.Button()
             b.set_relief(Gtk.ReliefStyle.NONE)
             vb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=ui.px(6, s))
-            vb.pack_start(ui.image(ic, ui.px(40 if t["id"] == "classic" else 52, s)), False, False, 0)
+            vb.pack_start(ui.image(ic, ui.px(dlg.get("icon", 52), s)), False, False, 0)
             vb.pack_start(Gtk.Label(label=label), False, False, 0)
             b.add(vb)
             b.connect("clicked", lambda _b, f=fn: (self.close_all(), f()))
@@ -434,8 +435,8 @@ class Dialog(Gtk.Window):
         foot.pack_end(cancel, False, False, 0)
         box.pack_start(foot, False, False, 0)
         self.add(box)
-        self.set_size_request(ui.px(340 if t["id"] == "classic" else 420, s), -1)
-        if t["id"] != "classic":
+        self.set_size_request(ui.px(dlg.get("width", 420), s), -1)
+        if dlg.get("round", True):
             r = ui.px(16, s)
             self.connect("size-allocate", lambda *_a: shape_round(self, r))
         self.show_all()

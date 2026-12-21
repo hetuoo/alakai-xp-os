@@ -2,6 +2,11 @@
 # hard shadows, halftone dots and loud colours.
 name = "Cartoon"
 id = "cartoon"
+order = 3
+painter = "cartoon"
+dark = false
+logo = "alakai-logo-cartoon"
+accent = "#6C5CE7"
 description = "Comic-book stickers: thick ink lines, pop colours, dots and a smiling sun."
 
 [font]
@@ -16,6 +21,7 @@ start_label_style = "bold"
 height = 48
 bg = "#6C5CE7"
 fg = "#FFFFFF"
+tray_icon = 22
 
 [start]
 bg = "#FFD93B"
@@ -61,6 +67,9 @@ size = 48
 label = "sticker"
 label_bg = "#1E1E2E"
 label_bg_alpha = 1.0
+label_fg = "#1E1E2E"
+label_weight = "bold"
+select = "box"
 
 [login]
 bg = "#6C5CE7"
@@ -68,6 +77,21 @@ bands = ""
 gradient = []
 tile_bg = "#FFFFFF"
 tile_selected = "#FFD93B"
+style = "cartoon"
+
+[startmenu]
+icon_big = 40
+icon_small = 28
+picture = 52
+left = 250
+right = 210
+allprograms_icon = 24
+footer_icon = 26
+
+[dialog]
+icon = 52
+width = 420
+round = true
 
 [wallpaper]
 name = "Comic Town"

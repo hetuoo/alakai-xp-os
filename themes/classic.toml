@@ -3,6 +3,11 @@
 # drawn from them by tools/make-theme.py. Sizes are px at 100% scale.
 name = "Classic"
 id = "classic"
+order = 1
+painter = "classic"     # which frame, button and CSS painter make-theme.py uses
+dark = false            # true: light text on dark surfaces
+logo = "alakai-logo"    # Alakai logo variant (assets/logo/<logo>-*.png)
+accent = "#316AC5"
 description = "The real XP look: blue glossy title bars, the green start button, rolling green hills."
 
 [font]
@@ -17,6 +22,7 @@ start_label_style = "bold italic"
 height = 30
 bg = "#245EDC"
 fg = "#FFFFFF"
+tray_icon = 16
 
 [start]
 bg = "#3C9A3C"
@@ -60,6 +66,9 @@ set = "classic"
 size = 32
 label = "shadow"
 label_bg = ""
+label_fg = "#FFFFFF"
+label_weight = "normal"
+select = "tint"
 
 [login]
 bg = "#5A7EDC"
@@ -67,6 +76,21 @@ bands = "#00309C"
 gradient = []
 tile_bg = "#FFFFFF"
 tile_selected = "#FFFFFF"
+style = "classic"
+
+[startmenu]   # px at 100%
+icon_big = 32
+icon_small = 24
+picture = 48
+left = 220
+right = 190
+allprograms_icon = 20
+footer_icon = 22
+
+[dialog]      # Turn Off / Log Off
+icon = 40
+width = 340
+round = false
 
 [wallpaper]
 name = "Bliss Hills"

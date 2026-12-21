@@ -1,6 +1,11 @@
 # Alakai XP theme tokens: Friendly = bright, glassy and round; big and easy to read.
 name = "Friendly"
 id = "friendly"
+order = 2
+painter = "friendly"
+dark = false
+logo = "alakai-logo"
+accent = "#2F7DF0"
 default = true
 description = "Glossy sky-blue glass, big round buttons and a sunny meadow. Easy to read."
 
@@ -16,6 +21,7 @@ start_label_style = "bold"
 height = 42
 bg = "#1E63DA"
 fg = "#FFFFFF"
+tray_icon = 22
 
 [start]
 bg = "#2DB84F"
@@ -60,6 +66,9 @@ size = 48
 label = "pill"
 label_bg = "#0E2A66"
 label_bg_alpha = 0.55
+label_fg = "#FFFFFF"
+label_weight = "semibold"
+select = "box"
 
 [login]
 bg = "#2468E0"
@@ -67,6 +76,22 @@ bands = ""
 gradient = ["#5BB2FF", "#1E5FD6"]
 tile_bg = "#FFFFFF"
 tile_selected = "#E3EEFF"
+style = "friendly"
+veil = true
+
+[startmenu]
+icon_big = 40
+icon_small = 28
+picture = 52
+left = 250
+right = 210
+allprograms_icon = 24
+footer_icon = 26
+
+[dialog]
+icon = 52
+width = 420
+round = true
 
 [wallpaper]
 name = "Sunny Meadow"

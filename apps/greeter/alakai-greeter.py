@@ -31,7 +31,7 @@ def load_theme():
     tid = "friendly"
     try:
         v = open("/var/lib/alakai-xp/login-theme").read().strip()
-        if v in ("classic", "friendly", "cartoon"):
+        if v.replace("-", "").isalnum() and v.islower() and os.path.isfile(os.path.join(SHARE, "themes", v, "tokens.toml")):
             tid = v
     except OSError:
         pass
@@ -55,11 +55,18 @@ class Greeter(Gtk.Window):
         st.set_property("gtk-enable-animations", False)
         self.px = lambda v: round(v * s)
         css = Gtk.CssProvider()
-        tid = t["id"]
+        L = t["login"]
+        # the card look: classic (XP Welcome), friendly, cartoon, or "card"
+        # (every colour from the [login] tokens, for the newer themes)
+        tid = L.get("style", "friendly")
+        self.style = tid
         ink = "#1E1E2E"
-        fg = "#FFFFFF" if tid == "classic" else t["window"]["text"]
+        fg = L.get("fg", "#FFFFFF" if tid == "classic" else t["window"]["text"])
         self.fg = fg
+        r_card, r_tile = self.px(L.get("radius", 30)), self.px(L.get("tile_radius", 18))
         card = {
+            "card": f"background: {L.get('card_bg', '#FFFFFF')}; border-radius: {r_card}px; padding: {self.px(34)}px {self.px(44)}px;"
+                    f"border: 2px solid {L.get('card_border', L.get('accent', '#2F7DF0'))};",
             "classic": "background: transparent;",
             "friendly": f"background: rgba(255,255,255,0.9); border-radius: {self.px(30)}px; padding: {self.px(34)}px {self.px(44)}px;"
                         "box-shadow: 0 6px 24px rgba(10,40,120,0.25); border: 1px solid rgba(255,255,255,0.9);",
@@ -67,6 +74,9 @@ class Greeter(Gtk.Window):
                        f"border: 4px solid {ink}; box-shadow: 8px 8px 0 {ink};",
         }[tid]
         tile = {
+            "card": (f"background: {L.get('tile_bg', '#FFFFFF')}; border: 2px solid {L.get('tile_border', '#D3E1F7')}; border-radius: {r_tile}px; padding: {self.px(10)}px;",
+                     f"background: {L.get('tile_selected', '#E3EEFF')}; border-color: {L.get('accent', '#2F7DF0')};",
+                     f"background: {L.get('tile_hover', L.get('tile_selected', '#E3EEFF'))}; border-color: {L.get('accent', '#2F7DF0')};"),
             "classic": (f"background: transparent; border: none; border-radius: {self.px(6)}px; padding: {self.px(8)}px;",
                         "background-image: linear-gradient(to right, rgba(0,48,156,0.9), rgba(90,126,220,0));",
                         "background-image: linear-gradient(to right, rgba(0,48,156,0.55), rgba(90,126,220,0));"),
@@ -75,9 +85,12 @@ class Greeter(Gtk.Window):
             "cartoon": (f"background: #FFFFFF; border: 3px solid {ink}; border-radius: {self.px(18)}px; padding: {self.px(10)}px;"
                         f"box-shadow: 4px 4px 0 {ink};", "background: #FFD93B;", "background: #FFF3C4;"),
         }[tid]
-        pic = {"classic": f"border: 2px solid #FFFFFF; border-radius: {self.px(5)}px; background: #FFFFFF;",
+        pic = {"card": f"border: 3px solid {L.get('pic_border', L.get('accent', '#2F7DF0'))}; border-radius: 999px; background: {L.get('tile_bg', '#FFFFFF')};",
+               "classic": f"border: 2px solid #FFFFFF; border-radius: {self.px(5)}px; background: #FFFFFF;",
                "friendly": "border: 3px solid #2F7DF0; border-radius: 999px; background: #FFFFFF;",
                "cartoon": f"border: 3px solid {ink}; border-radius: 999px; background: #FFD93B;"}[tid]
+        sel_pic = {"classic": "#FFC83C", "friendly": "#2F7DF0", "cartoon": ink}.get(tid, L.get("accent", "#2F7DF0"))
+        off_bg = {"friendly": "rgba(14,42,102,0.6)", "cartoon": "#FFFFFF"}.get(tid, L.get("off_bg", "#0B1020"))
         css.load_from_data(f"""
         .login-card {{ {card} }}
         .login-tile {{ {tile[0]} box-shadow: {f"4px 4px 0 {ink}" if tid == "cartoon" else "none"}; }}
@@ -85,15 +98,16 @@ class Greeter(Gtk.Window):
         .login-tile:hover {{ {tile[2]} }}
         .login-tile label {{ color: {fg}; font-weight: bold; font-size: {self.px(t['font']['size'] + 7)}px; }}
         .login-pic {{ {pic} }}
-        .login-tile.selected .login-pic {{ border-color: {'#FFC83C' if tid == 'classic' else '#2F7DF0' if tid == 'friendly' else ink}; }}
+        .login-tile.selected .login-pic {{ border-color: {sel_pic}; }}
         .login-hint {{ color: {fg}; font-size: {self.px(t['font']['size'] + 4)}px; }}
         .login-msg {{ color: {fg}; font-size: {self.px(t['font']['size'])}px; }}
         .login-foot {{ color: #FFFFFF; font-size: {self.px(t['font']['size'])}px; }}
         .login-off {{ background: transparent; background-image: none; border: none; box-shadow: none; padding: {self.px(4)}px; }}
         .login-off label {{ color: #FFFFFF; font-size: {self.px(t['font']['size'] + 3)}px; }}
         .login-off:hover label {{ text-decoration: underline; }}
-        {"" if tid == "classic" else f".login-off {{ background: {'rgba(14,42,102,0.6)' if tid == 'friendly' else '#FFFFFF'}; border-radius: 999px; padding: {self.px(6)}px {self.px(16)}px; {'border: 3px solid ' + ink + '; box-shadow: 3px 3px 0 ' + ink + ';' if tid == 'cartoon' else ''} }}"}
+        {"" if tid == "classic" else f".login-off {{ background: {off_bg}; border-radius: 999px; padding: {self.px(6)}px {self.px(16)}px; {'border: 3px solid ' + ink + '; box-shadow: 3px 3px 0 ' + ink + ';' if tid == 'cartoon' else ''}{('border: 2px solid ' + L['off_border'] + ';') if 'off_border' in L else ''} }}"}
         {".login-off label { color: #1E1E2E; }" if tid == "cartoon" else ""}
+        {f".login-off label {{ color: {L['off_fg']}; }}" if tid == "card" and "off_fg" in L else ""}
         """.encode())
         Gtk.StyleContext.add_provider_for_screen(scr, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 1)
 
@@ -117,7 +131,7 @@ class Greeter(Gtk.Window):
         root.set_valign(Gtk.Align.CENTER)
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=self.px(14))
         left.set_valign(Gtk.Align.CENTER)
-        logo = "alakai-logo-cartoon" if t["id"] == "cartoon" else "alakai-logo"
+        logo = t.get("logo", "alakai-logo")
         pb = GdkPixbuf.Pixbuf.new_from_file_at_size(f"{SHARE}/logo/{logo}-256.png", self.px(64), self.px(64))
         left.pack_start(Gtk.Image.new_from_pixbuf(pb), False, False, 0)
         title = Gtk.Label(xalign=1)
@@ -132,6 +146,7 @@ class Greeter(Gtk.Window):
         line.set_name("login-line")
         css2 = Gtk.CssProvider()
         css2.load_from_data({
+            "card": f"#login-line {{ background: {L.get('line', L.get('accent', '#2F7DF0'))}; }}".encode(),
             "classic": b"#login-line { background-image: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0.85) 30%, rgba(255,255,255,0.85) 70%, rgba(255,255,255,0)); }",
             "friendly": b"#login-line { background: #D3E1F7; }",
             "cartoon": b"#login-line { background: #1E1E2E; }"}[tid])
@@ -268,7 +283,7 @@ class Greeter(Gtk.Window):
         import cairo
         t, geo = self.t, self.geo
         W, H = geo.width, geo.height
-        if t["id"] == "classic":       # XP's Welcome screen
+        if self.style == "classic":     # XP's Welcome screen
             cr.set_source_rgb(*rgb("#5A7EDC"))
             cr.paint()
             g = cairo.RadialGradient(W * 0.08, H * 0.18, 0, W * 0.08, H * 0.18, W * 0.55)
@@ -307,10 +322,12 @@ class Greeter(Gtk.Window):
         except GLib.Error:
             cr.set_source_rgb(*rgb(t["login"]["bg"]))
             cr.paint()
-        if t["id"] == "friendly":       # soft blue veil so the card stands out
+        veil = t["login"].get("veil", False)
+        if veil:                        # a soft veil so the card stands out
+            c = (0.12, 0.38, 0.85) if veil is True else rgb(veil)
             g = cairo.LinearGradient(0, 0, 0, H)
-            g.add_color_stop_rgba(0, 0.12, 0.38, 0.85, 0.35)
-            g.add_color_stop_rgba(1, 0.12, 0.38, 0.85, 0.10)
+            g.add_color_stop_rgba(0, *c, 0.35)
+            g.add_color_stop_rgba(1, *c, 0.10)
             cr.set_source(g)
             cr.paint()
         return False

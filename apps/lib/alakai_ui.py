@@ -13,7 +13,6 @@ from gi.repository import Gdk, GdkPixbuf, GLib, Gtk  # noqa: E402,F401
 
 SHARE = os.environ.get("ALAKAI_SHARE", "/usr/share/alakai-xp")
 THEMES = os.path.join(SHARE, "themes")
-THEME_IDS = ("classic", "friendly", "cartoon")
 DEFAULT_THEME = "friendly"
 CONF = os.path.join(GLib.get_user_config_dir(), "alakai-xp")
 RUNTIME = GLib.get_user_runtime_dir() or "/tmp"
@@ -27,11 +26,28 @@ NAMES = {
 }
 
 
+def theme_ids(themes=THEMES):
+    """Every installed theme (a folder with tokens.toml), sorted by its order
+    token, then id. This is the one list of themes; nothing types ids out."""
+    found = []
+    try:
+        names = os.listdir(themes)
+    except OSError:
+        names = []
+    for tid in names:
+        try:
+            with open(os.path.join(themes, tid, "tokens.toml"), "rb") as fh:
+                found.append((tomllib.load(fh).get("order", 99), tid))
+        except (OSError, tomllib.TOMLDecodeError):
+            continue
+    return [tid for _o, tid in sorted(found)]
+
+
 def current_theme():
     try:
         with open(os.path.join(CONF, "theme")) as fh:
             t = fh.read().strip()
-            if t in THEME_IDS:
+            if t in theme_ids():
                 return t
     except OSError:
         pass

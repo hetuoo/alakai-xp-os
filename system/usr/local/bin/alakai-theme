@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Switch the Alakai XP theme for this user, instantly.
 
-    alakai-theme apply classic|friendly|cartoon [--session] [--dpi N]
+    alakai-theme apply <theme id> [--session] [--dpi N]
     alakai-theme current
+    alakai-theme list        the installed themes, in Control Panel order
 
 A theme is only its token file (/usr/share/alakai-xp/themes/<id>/tokens.toml);
 this sets GTK + window-frame themes, fonts, icons, taskbar size and wallpaper
@@ -16,7 +17,6 @@ import sys
 import tomllib
 
 SHARE = "/usr/share/alakai-xp"
-IDS = ("classic", "friendly", "cartoon")
 CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "alakai-xp")
 RT = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 
@@ -24,6 +24,19 @@ RT = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
 def q(channel, prop, typ, val):
     subprocess.run(["xfconf-query", "-c", channel, "-p", prop, "-n", "-t", typ, "-s", str(val)],
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def theme_ids():
+    """The installed themes (folders with tokens.toml), by their order token."""
+    found = []
+    d = os.path.join(SHARE, "themes")
+    for tid in (os.listdir(d) if os.path.isdir(d) else []):
+        try:
+            with open(os.path.join(d, tid, "tokens.toml"), "rb") as fh:
+                found.append((tomllib.load(fh).get("order", 99), tid))
+        except (OSError, tomllib.TOMLDecodeError):
+            continue
+    return [tid for _o, tid in sorted(found)]
 
 
 def dpi_now():
@@ -38,8 +51,9 @@ def dpi_now():
 
 
 def apply(tid, session=False, dpi=None):
-    if tid not in IDS:
-        sys.exit(f"unknown theme {tid}; use one of {', '.join(IDS)}")
+    ids = theme_ids()
+    if tid not in ids:
+        sys.exit(f"unknown theme {tid}; use one of {', '.join(ids)}")
     with open(os.path.join(SHARE, "themes", tid, "tokens.toml"), "rb") as fh:
         t = tomllib.load(fh)
     dpi = dpi or dpi_now()
@@ -64,7 +78,7 @@ def apply(tid, session=False, dpi=None):
     q("xfwm4", "/general/title_font", "string", f"{tfam} Bold {tpt}")
     q("xfwm4", "/general/use_compositing", "bool", "false")
     q("xfce4-panel", "/panels/panel-1/size", "uint", round(t["taskbar"]["height"] * scale))
-    q("xfce4-panel", "/panels/panel-1/icon-size", "uint", round(16 * scale) if t["id"] == "classic" else round(22 * scale))
+    q("xfce4-panel", "/panels/panel-1/icon-size", "uint", round(t["taskbar"].get("tray_icon", 22) * scale))
     q("xfce4-notifyd", "/theme", "string", name + suffix)
 
     # GTK2 and non-xsettings programs
@@ -109,6 +123,9 @@ def main():
             print(open(os.path.join(CONF, "theme")).read().strip())
         except OSError:
             print("friendly")
+        return
+    if a[0] == "list":
+        print("\n".join(theme_ids()))
         return
     if a[0] == "apply" and len(a) >= 2:
         dpi = None
