@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Game mode
+Comment=Play games small and smooth: 720p, sharp upscaling, 30 FPS
+Exec=alakai-games --game-mode
+Icon=alakai-game-mode
+Categories=Game;

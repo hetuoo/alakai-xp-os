@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Helper
+Comment=Ask for help: Wi-Fi, games, apps, settings
+Exec=alakai-helper
+Icon=alakai-helper
+Categories=System;Utility;

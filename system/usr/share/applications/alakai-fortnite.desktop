@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Fortnite
+Comment=Play Fortnite (sets up Fortnite mode the first time)
+Exec=alakai-games --fortnite
+Icon=EpicGamesLauncher
+Categories=Game;

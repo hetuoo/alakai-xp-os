@@ -1,0 +1,30 @@
+---
+componentName:  alakai-xp
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1000px,640px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+strings:
+    productName:         Alakai XP
+    shortProductName:    Alakai XP
+    version:             1.0
+    shortVersion:        1.0
+    versionedName:       Alakai XP
+    shortVersionedName:  Alakai XP
+    bootloaderEntryName: Alakai XP
+    productUrl:          ""
+    supportUrl:          ""
+images:
+    productLogo:         "logo.png"
+    productIcon:         "icon.png"
+    productWelcome:      "welcome.png"
+style:
+   SidebarBackground:        "#2468E0"
+   SidebarText:              "#FFFFFF"
+   SidebarTextCurrent:       "#24324A"
+   SidebarBackgroundCurrent: "#FFD45C"
+slideshow:               "show.qml"
+slideshowAPI: 2

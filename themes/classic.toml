@@ -1,0 +1,73 @@
+# Alakai XP theme tokens: Classic = a faithful replica of the XP "Luna" blue look.
+# Colours below are the shell's; the frame, Start button and GTK styling are
+# drawn from them by tools/make-theme.py. Sizes are px at 100% scale.
+name = "Classic"
+id = "classic"
+description = "The real XP look: blue glossy title bars, the green start button, rolling green hills."
+
+[font]
+family = "Tahoma"          # Wine's free Tahoma (LGPL), bundled
+title_family = "PT Sans"   # stands in for Trebuchet on title bars
+size = 11
+min_size = 11
+title_size = 13
+start_label_style = "bold italic"
+
+[taskbar]
+height = 30
+bg = "#245EDC"
+fg = "#FFFFFF"
+
+[start]
+bg = "#3C9A3C"
+fg = "#FFFFFF"
+shape = "tab"
+
+[titlebar]
+height = 30
+bg = "#0058EE"
+fg = "#FFFFFF"
+close = "#DC6527"
+
+[window]
+frame_width = 4
+frame = "#0831D9"
+body = "#ECE9D8"
+base = "#FFFFFF"
+toolbar = "#ECE9D8"
+text = "#000000"
+outline = ""
+outline_width = 0
+shadow = "none"
+
+[menu]
+header = "#1C61D6"
+footer = "#2F71CD"
+right_column = "#D3E5FA"
+left_column = "#FFFFFF"
+selection = "#316AC5"
+selection_fg = "#FFFFFF"
+
+[radius]
+button = 3
+window_top = 8
+window_bottom = 0
+menu_top = 7
+tile = 3
+
+[icons]
+set = "classic"
+size = 32
+label = "shadow"
+label_bg = ""
+
+[login]
+bg = "#5A7EDC"
+bands = "#00309C"
+gradient = []
+tile_bg = "#FFFFFF"
+tile_selected = "#FFFFFF"
+
+[wallpaper]
+name = "Bliss Hills"
+file = "green-hills.png"

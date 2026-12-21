@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Runs inside the new system right after Setup copied it (Calamares chroot).
+# Turns the live image into a normal installed system.
+set -u
+# normal mkinitcpio preset (the live one builds an archiso initramfs)
+cat > /etc/mkinitcpio.d/linux-cachyos.preset <<'P'
+# mkinitcpio preset for linux-cachyos (written by Alakai XP Setup)
+ALL_kver="/boot/vmlinuz-linux-cachyos"
+PRESETS=('default')
+default_image="/boot/initramfs-linux-cachyos.img"
+P
+# boot screen
+command -v plymouth-set-default-theme >/dev/null && plymouth-set-default-theme alakai-xp
+# the installed system starts graphically through LightDM
+systemctl set-default graphical.target
+systemctl enable lightdm.service NetworkManager.service fstrim.timer \
+  alakai-keyring.service alakai-hwdetect.service 2>/dev/null
+# keep the journal small on a small disk
+install -d /etc/systemd/journald.conf.d
+printf '[Journal]\nSystemMaxUse=100M\n' > /etc/systemd/journald.conf.d/10-alakai.conf
+exit 0

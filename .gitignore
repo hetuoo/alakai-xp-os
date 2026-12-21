@@ -1,0 +1,16 @@
+# build outputs and caches
+/out/
+/work/
+/.cache/
+/.buildroot/
+/localrepo/
+/test/*.qcow2
+__pycache__/
+*.pyc
+/.#*
+/logs/
+/test/*.png
+/test/*.ppm
+/test/*.log
+/test/*.fd
+/test/*.sock

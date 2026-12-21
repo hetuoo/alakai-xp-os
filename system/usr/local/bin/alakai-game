@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Alakai XP Game mode: run a game small and smooth on a low-end laptop.
+#
+#   alakai-game [--540|--720|--native] [--fps N] [--] command [args...]
+#   Steam launch options:   alakai-game %command%
+#
+# The game renders at 1280x720 (default) or 960x540, gamescope upscales it with
+# AMD FSR to the full screen and caps it at 30 FPS; gamemode switches the CPU to
+# "performance" and pauses heavy desktop work (see alakai-gamemode-hook).
+set -u
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/alakai-xp/game-mode.conf"
+RES=720 FPS=30
+[[ -f "$CONF" ]] && . "$CONF"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --540) RES=540; shift ;;
+    --720) RES=720; shift ;;
+    --native) RES=native; shift ;;
+    --fps) FPS="$2"; shift 2 ;;
+    --) shift; break ;;
+    *) break ;;
+  esac
+done
+[[ $# -gt 0 ]] || { echo "usage: alakai-game [--540|--720] [--fps N] command..." >&2; exit 2; }
+
+# full-screen size of the primary monitor
+read -r SW SH < <(xrandr --current 2>/dev/null | awk '/ primary /{for(i=1;i<=NF;i++) if($i ~ /^[0-9]+x[0-9]+\+/){split($i,a,/[x+]/); print a[1], a[2]; exit}}')
+[[ -n "${SW:-}" ]] || read -r SW SH < <(xrandr --current 2>/dev/null | awk '/\*/{split($1,a,"x"); print a[1], a[2]; exit}')
+SW=${SW:-1920} SH=${SH:-1080}
+case "$RES" in
+  540) W=960 H=540 ;;
+  native) W=$SW H=$SH ;;
+  *) W=1280 H=720 ;;
+esac
+
+GS=(gamescope -w "$W" -h "$H" -W "$SW" -H "$SH" -f -r "$FPS")
+HELP=$(gamescope --help 2>&1)
+if grep -q -- '--filter' <<<"$HELP"; then GS+=(-F fsr); else GS+=(-U); fi
+grep -q -- '--framerate-limit' <<<"$HELP" && GS+=(--framerate-limit "$FPS")
+# Vulkan/DXVK games also get a frame cap of their own (cheap insurance)
+export DXVK_FRAME_RATE="$FPS" VKD3D_FRAME_RATE="$FPS"
+export ENABLE_GAMESCOPE_WSI=1
+
+if command -v gamemoderun >/dev/null; then
+  exec gamemoderun "${GS[@]}" -- "$@"
+fi
+exec "${GS[@]}" -- "$@"

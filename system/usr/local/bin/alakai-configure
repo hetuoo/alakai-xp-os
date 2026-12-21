@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+# System-wide Alakai XP configuration. Runs inside the image build (from
+# customize_airootfs.sh, with --build). Idempotent.
+set -u
+log() { printf '[alakai-configure] %s\n' "$*"; }
+
+# branding (/etc/os-release is a symlink owned by the filesystem package)
+rm -f /etc/os-release
+cat > /etc/os-release <<'OS'
+NAME="Alakai XP"
+PRETTY_NAME="Alakai XP"
+ID=alakai-xp
+ID_LIKE="cachyos arch"
+BUILD_ID=rolling
+ANSI_COLOR="0;34"
+HOME_URL="https://cachyos.org/"
+LOGO=alakai-xp
+OS
+echo alakai-xp > /etc/hostname
+ln -sf /usr/share/zoneinfo/America/Denver /etc/localtime
+
+sed -i 's/^#\(en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen
+locale-gen >/dev/null 2>&1 || true
+echo 'LANG=en_US.UTF-8' > /etc/locale.conf
+
+# the image's pacman.conf: CachyOS v3 + Arch + multilib
+install -m644 /usr/share/alakai-xp/pacman.conf /etc/pacman.conf
+
+# groups LightDM autologin and gamemode (CPU governor switch) need
+groupadd -rf autologin; groupadd -rf gamemode
+
+# live user (Calamares removes it on the installed system)
+if ! id live >/dev/null 2>&1; then
+  useradd -m -c "Alakai XP Live" -G wheel,audio,video,input,storage,network,autologin,gamemode -s /bin/bash live
+fi
+passwd -d live >/dev/null 2>&1 || true
+cp -a /etc/skel/. /home/live/
+# live CD: "Install Alakai XP" on the desktop
+install -d /home/live/Desktop
+install -m755 /usr/share/applications/alakai-install.desktop /home/live/Desktop/install-alakai-xp.desktop
+sed -i '/^NoDisplay=/d' /home/live/Desktop/install-alakai-xp.desktop
+chown -R live:live /home/live
+chmod 440 /etc/sudoers.d/* 2>/dev/null || true
+
+# login screen + boot screen
+install -d -m755 /var/lib/alakai-xp
+[ -f /var/lib/alakai-xp/login-theme ] || echo friendly > /var/lib/alakai-xp/login-theme
+command -v plymouth-set-default-theme >/dev/null && plymouth-set-default-theme alakai-xp
+# the live boot image was made before the theme was set: make it again so the
+# USB stick shows the Alakai boot screen (Setup remakes it on the installed disk)
+if [ "${1:-}" = "--build" ] && [ -f /etc/mkinitcpio.d/linux-cachyos.preset ]; then
+  mkinitcpio -p linux-cachyos || echo "warning: could not remake the live boot image"
+fi
+
+# Kid-friendly names in menus (overrides in /usr/local/share win over /usr/share)
+L=/usr/local/share/applications
+install -d "$L"
+rename_app() {  # rename_app <desktop id> <Name> [icon]
+  local src=/usr/share/applications/$1.desktop
+  [ -f "$src" ] || return 0
+  sed -e "0,/^Name=.*/s//Name=$2/" -e '/^Name\[/d' -e '/^GenericName/d' "$src" > "$L/$1.desktop"
+  [ -n "${3:-}" ] && sed -i "s/^Icon=.*/Icon=$3/" "$L/$1.desktop"
+}
+rename_app firefox "Web" alakai-web
+rename_app thunar "My Files" alakai-my-files
+rename_app com.github.maoschanz.drawing "Paint" alakai-paint
+rename_app org.xfce.Parole "Music" alakai-music
+rename_app org.xfce.mousepad "Notes"
+rename_app galculator "Calculator"
+rename_app xfce4-terminal "Terminal" alakai-terminal
+rename_app com.heroicgameslauncher.hgl "Heroic"
+rename_app epic-games-launcher "Epic Games"
+# settings programs are reached through Control Panel, not the menu
+for f in /usr/share/applications/xfce*settings*.desktop /usr/share/applications/xfce4-*-settings.desktop \
+         /usr/share/applications/org.xfce.*settings*.desktop /usr/share/applications/xfce4-settings-*.desktop \
+         /usr/share/applications/nm-connection-editor.desktop /usr/share/applications/blueman-adapters.desktop \
+         /usr/share/applications/lightdm-gtk-greeter-settings.desktop /usr/share/applications/thunar-*.desktop \
+         /usr/share/applications/xfce4-notifyd-config.desktop /usr/share/applications/pavucontrol.desktop \
+         /usr/share/applications/xfce4-power-manager-settings.desktop /usr/share/applications/avahi-*.desktop \
+         /usr/share/applications/bvnc.desktop /usr/share/applications/bssh.desktop /usr/share/applications/qv4l2.desktop \
+         /usr/share/applications/qvidcap.desktop /usr/share/applications/libfm-pref-apps.desktop \
+         /usr/share/applications/calamares.desktop /usr/share/applications/xfce4-session-logout.desktop \
+         /usr/share/applications/vkcube*.desktop /usr/share/applications/org.xfce.xfdesktop*.desktop; do
+  [ -f "$f" ] || continue
+  b=$(basename "$f"); [ -f "$L/$b" ] || cp "$f" "$L/$b"
+  grep -q '^NoDisplay=' "$L/$b" && sed -i 's/^NoDisplay=.*/NoDisplay=true/' "$L/$b" || sed -i '0,/^\[Desktop Entry\]/s//[Desktop Entry]\nNoDisplay=true/' "$L/$b"
+done
+
+# Setup: CachyOS's module defaults, then ours on top
+CAL=/usr/share/alakai-xp/calamares
+install -d "$CAL/modules"
+cp -n /etc/calamares/modules/*.conf "$CAL/modules/" 2>/dev/null || true
+cp -f "$CAL"/modules-alakai/*.conf "$CAL/modules/"
+# with -c, Calamares also wants its QML folder next to settings.conf
+ln -sfn /usr/share/calamares/qml "$CAL/qml"
+
+# caches
+fc-cache -f >/dev/null 2>&1 || true
+for t in /usr/share/icons/*/; do gtk-update-icon-cache -qf "$t" 2>/dev/null || true; done
+glib-compile-schemas /usr/share/glib-2.0/schemas 2>/dev/null || true
+update-desktop-database -q 2>/dev/null || true
+
+# ---- services: only NetworkManager, PipeWire (user sockets), Bluetooth on
+# demand and fstrim.timer. Nothing waits for the network at boot.
+systemctl enable NetworkManager.service fstrim.timer lightdm.service \
+  alakai-keyring.service alakai-hwdetect.service 2>/dev/null || true
+systemctl disable systemd-networkd.service systemd-networkd.socket systemd-resolved.service \
+  systemd-timesyncd.service bluetooth.service 2>/dev/null || true
+systemctl mask NetworkManager-wait-online.service systemd-networkd-wait-online.service \
+  systemd-time-wait-sync.service systemd-networkd.service systemd-networkd.socket \
+  systemd-resolved.service systemd-timesyncd.service systemd-homed.service \
+  systemd-homed-activate.service 2>/dev/null || true
+systemctl --global enable pipewire.socket pipewire-pulse.socket wireplumber.service 2>/dev/null || true
+# Bluetooth on demand: bluetoothd starts the first time something asks for it
+# over D-Bus (the tray applet, Settings), instead of at every boot.
+ln -sf /usr/lib/systemd/system/bluetooth.service /etc/systemd/system/dbus-org.bluez.service
+systemctl set-default graphical.target 2>/dev/null || true
+
+install -d /var/lib/alakai-xp
+touch /var/lib/alakai-xp/configured
+log done

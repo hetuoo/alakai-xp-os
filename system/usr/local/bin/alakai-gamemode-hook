@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Called by gamemode (see /etc/gamemode.ini) when a game starts and ends.
+# start: pause heavy desktop work so the game gets the laptop to itself.
+# end:   undo it.
+set -u
+RT="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+STATE="$RT/alakai-gamemode.paused"
+case "${1:-}" in
+  start)
+    : > "$STATE"
+    # the desktop never needs to redraw under a full-screen game
+    for f in alakai-desktop alakai-shell; do
+      p=$(cat "$RT/$f.pid" 2>/dev/null) && kill -STOP "$p" 2>/dev/null && echo "$p" >> "$STATE"
+    done
+    # background programs keep running but only use the disk when it is idle
+    # (gamemode itself raises the game's CPU priority). Lowering CPU priority
+    # here could not be undone without root, so it is left alone.
+    for name in firefox thunar parole pacman yay flatpak makepkg; do
+      for p in $(pgrep -u "$(id -u)" -x "$name"); do
+        ionice -c 3 -p "$p" 2>/dev/null && echo "io:$p" >> "$STATE"
+      done
+    done
+    ;;
+  end)
+    [[ -f "$STATE" ]] || exit 0
+    while read -r line; do
+      case "$line" in
+        io:*) ionice -c 2 -n 4 -p "${line#io:}" 2>/dev/null ;;
+        *) kill -CONT "$line" 2>/dev/null ;;
+      esac
+    done < "$STATE"
+    rm -f "$STATE"
+    ;;
+esac
+exit 0

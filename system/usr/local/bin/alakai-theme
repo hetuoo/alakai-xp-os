@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Switch the Alakai XP theme for this user, instantly.
+
+    alakai-theme apply classic|friendly|cartoon [--session] [--dpi N]
+    alakai-theme current
+
+A theme is only its token file (/usr/share/alakai-xp/themes/<id>/tokens.toml);
+this sets GTK + window-frame themes, fonts, icons, taskbar size and wallpaper
+from it, tells the desktop and Start menu to reload, and makes the login screen
+follow (through the small root helper alakai-login-theme).
+--session: called by alakai-session before anything is running (no reloads).
+"""
+import os
+import subprocess
+import sys
+import tomllib
+
+SHARE = "/usr/share/alakai-xp"
+IDS = ("classic", "friendly", "cartoon")
+CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "alakai-xp")
+RT = os.environ.get("XDG_RUNTIME_DIR", "/tmp")
+
+
+def q(channel, prop, typ, val):
+    subprocess.run(["xfconf-query", "-c", channel, "-p", prop, "-n", "-t", typ, "-s", str(val)],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def dpi_now():
+    try:
+        out = subprocess.run(["xrdb", "-query"], capture_output=True, text=True, timeout=2).stdout
+        for line in out.splitlines():
+            if line.startswith("Xft.dpi:"):
+                return int(float(line.split()[1]))
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    return 96
+
+
+def apply(tid, session=False, dpi=None):
+    if tid not in IDS:
+        sys.exit(f"unknown theme {tid}; use one of {', '.join(IDS)}")
+    with open(os.path.join(SHARE, "themes", tid, "tokens.toml"), "rb") as fh:
+        t = tomllib.load(fh)
+    dpi = dpi or dpi_now()
+    scale = dpi / 96
+    suffix = "" if dpi >= 110 else "-100"
+    name = "AlakaiXP-" + t["name"]
+    os.makedirs(CONF, exist_ok=True)
+    with open(os.path.join(CONF, "theme"), "w") as fh:
+        fh.write(tid + "\n")
+
+    fam, size = t["font"]["family"], t["font"]["size"]
+    pt = round(size * 0.75, 1)                   # px at 100% -> points (DPI does the 125%)
+    q("xsettings", "/Net/ThemeName", "string", name + suffix)
+    q("xsettings", "/Net/IconThemeName", "string", name)
+    q("xsettings", "/Gtk/FontName", "string", f"{fam} {pt}")
+    q("xsettings", "/Gtk/MonospaceFontName", "string", "DejaVu Sans Mono 10")
+    q("xsettings", "/Xft/DPI", "int", dpi)
+    q("xsettings", "/Gtk/CursorThemeSize", "int", 30 if dpi >= 110 else 24)
+    q("xfwm4", "/general/theme", "string", name + suffix)
+    tfam = t["font"].get("title_family", fam)
+    tpt = round(t["font"].get("title_size", size) * 0.75, 1)
+    q("xfwm4", "/general/title_font", "string", f"{tfam} Bold {tpt}")
+    q("xfwm4", "/general/use_compositing", "bool", "false")
+    q("xfce4-panel", "/panels/panel-1/size", "uint", round(t["taskbar"]["height"] * scale))
+    q("xfce4-panel", "/panels/panel-1/icon-size", "uint", round(16 * scale) if t["id"] == "classic" else round(22 * scale))
+    q("xfce4-notifyd", "/theme", "string", name + suffix)
+
+    # GTK2 and non-xsettings programs
+    os.makedirs(os.path.expanduser("~/.config/gtk-3.0"), exist_ok=True)
+    with open(os.path.expanduser("~/.config/gtk-3.0/settings.ini"), "w") as fh:
+        fh.write(f"[Settings]\ngtk-theme-name={name}{suffix}\ngtk-icon-theme-name={name}\n"
+                 f"gtk-font-name={fam} {pt}\ngtk-enable-animations=false\n")
+    user_css = os.path.expanduser("~/.config/gtk-3.0/gtk.css")
+    mine = "/* alakai-theme */"
+    try:
+        ours = open(user_css).read().startswith(mine)
+    except OSError:
+        ours = True
+    if ours:   # only replace a file this tool wrote
+        with open(user_css, "w") as fh:
+            fh.write(f'{mine}\n@import url("/usr/share/themes/{name}{suffix}/gtk-3.0/panel-tray.css");\n')
+    with open(os.path.expanduser("~/.gtkrc-2.0"), "w") as fh:
+        fh.write(f'gtk-theme-name="{name}{suffix}"\ngtk-icon-theme-name="{name}"\ngtk-font-name="{fam} {pt}"\n')
+
+    # the login screen follows (root helper; sudoers allows exactly this)
+    subprocess.run(["sudo", "-n", "/usr/local/bin/alakai-login-theme", tid],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    if session:
+        return
+    # running session: reload the pieces that do not watch xsettings themselves
+    subprocess.run(["xfce4-panel", "--plugin-event=genmon-1:refresh:bool:true"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for pidfile, sig in (("alakai-desktop.pid", "HUP"),):
+        try:
+            pid = int(open(os.path.join(RT, pidfile)).read().strip())
+            os.kill(pid, getattr(__import__("signal"), "SIG" + sig))
+        except (OSError, ValueError):
+            pass
+    subprocess.run(["alakai", "reload"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] == "current":
+        try:
+            print(open(os.path.join(CONF, "theme")).read().strip())
+        except OSError:
+            print("friendly")
+        return
+    if a[0] == "apply" and len(a) >= 2:
+        dpi = None
+        if "--dpi" in a:
+            dpi = int(a[a.index("--dpi") + 1])
+        apply(a[1], session="--session" in a, dpi=dpi)
+        return
+    sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

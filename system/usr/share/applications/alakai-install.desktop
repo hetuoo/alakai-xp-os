@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Install Alakai XP
+Comment=Put Alakai XP on this laptop
+Exec=python3 /usr/lib/alakai-xp/alakai-install.py
+Icon=alakai-xp
+Categories=System;
+NoDisplay=true

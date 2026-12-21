@@ -1,0 +1,5 @@
+[Desktop Entry]
+Name=Alakai XP login
+Comment=Click your name to begin
+Exec=python3 /usr/lib/alakai-xp/alakai-greeter.py
+Type=Application

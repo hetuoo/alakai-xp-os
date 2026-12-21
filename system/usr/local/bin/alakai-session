@@ -1,0 +1,60 @@
+#!/bin/bash
+# The Alakai XP X session (LightDM starts it from /usr/share/xsessions/alakai-xp.desktop).
+# Starts only: settings daemon, window manager (no compositor), desktop, taskbar,
+# Start menu, tray applets and the polkit agent. XDG autostart is NOT used, so
+# nothing else starts at login. On the very first login the Helper opens.
+#   alakai-session --logout     end the session (Start > Log off)
+RT="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+PIDF="$RT/alakai-session.pid"
+CONF="${XDG_CONFIG_HOME:-$HOME/.config}/alakai-xp"
+if [[ "${1:-}" == "--logout" ]]; then
+  kill -TERM "$(cat "$PIDF" 2>/dev/null)" 2>/dev/null
+  exit 0
+fi
+echo $$ > "$PIDF"
+mkdir -p "$CONF"
+exec >"$RT/alakai-session.log" 2>&1
+
+# ---- 125% on the 15" 1080p laptop: Xft.dpi 120; 100% on smaller screens.
+DPI=$(cat "$CONF/dpi" 2>/dev/null)
+if [[ -z "$DPI" ]]; then
+  W=$(xrandr --current 2>/dev/null | awk '/\*/{split($1,a,"x"); print a[1]; exit}')
+  if [[ "${W:-0}" -ge 1900 ]]; then DPI=120; else DPI=96; fi
+fi
+CUR=$(( DPI >= 110 ? 30 : 24 ))
+printf 'Xft.dpi: %s\nXcursor.size: %s\nXcursor.theme: Adwaita\n' "$DPI" "$CUR" | xrdb -merge
+xsetroot -cursor_name left_ptr
+xset s 600 600 2>/dev/null
+
+export XDG_CURRENT_DESKTOP=XFCE XDG_SESSION_DESKTOP=alakai-xp
+dbus-update-activation-environment --systemd DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP XDG_SESSION_DESKTOP 2>/dev/null
+
+# ---- theme first, so everything starts with the right look
+alakai-theme apply "$(cat "$CONF/theme" 2>/dev/null || echo friendly)" --session --dpi "$DPI"
+
+pids=()
+xfsettingsd --daemon --replace;                       # xsettings: theme, fonts, DPI, keys
+xfwm4 --compositor=off --replace & pids+=($!)
+python3 /usr/lib/alakai-xp/alakai-desktop.py & pids+=($!)
+xfce4-panel & pids+=($!)
+python3 /usr/lib/alakai-xp/alakai-shell.py & pids+=($!)
+nm-applet & pids+=($!)
+xfce4-power-manager --no-daemon & pids+=($!)
+/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 & pids+=($!)
+
+# ---- first boot (installed system only): the Helper, once
+if [[ ! -d /run/archiso && ! -f "$CONF/first-boot.done" ]]; then
+  touch "$CONF/first-boot.done"
+  (sleep 4; exec python3 /usr/lib/alakai-xp/alakai-helper.py --first-boot) &
+fi
+
+finish() { kill "${pids[@]}" 2>/dev/null; xfsettingsd --quit 2>/dev/null; rm -f "$PIDF"; exit 0; }
+trap finish TERM INT HUP
+# keep the session alive; restart the window manager if it ever crashes
+while true; do
+  wait -n "${pids[@]}" 2>/dev/null
+  if ! kill -0 "${pids[1]}" 2>/dev/null; then
+    xfwm4 --compositor=off --replace & pids[1]=$!
+  fi
+  sleep 1
+done

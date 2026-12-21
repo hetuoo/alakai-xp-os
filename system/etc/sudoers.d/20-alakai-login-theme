@@ -1,0 +1,2 @@
+# Control Panel > Themes: anyone may set the login screen's theme (three names only)
+ALL ALL=(root) NOPASSWD: /usr/local/bin/alakai-login-theme classic, /usr/local/bin/alakai-login-theme friendly, /usr/local/bin/alakai-login-theme cartoon

@@ -1,0 +1,10 @@
+#!/bin/sh
+# alakai <start|turnoff|logoff|reload> - talk to the resident Alakai XP shell.
+F="${XDG_RUNTIME_DIR:-/tmp}/alakai-shell.fifo"
+P="${XDG_RUNTIME_DIR:-/tmp}/alakai-shell.pid"
+cmd="${1:-start}"
+if [ -p "$F" ] && [ -f "$P" ] && kill -0 "$(cat "$P" 2>/dev/null)" 2>/dev/null; then
+  printf '%s\n' "$cmd" > "$F"
+else
+  setsid -f python3 /usr/lib/alakai-xp/alakai-shell.py "$cmd" >/dev/null 2>&1 </dev/null
+fi

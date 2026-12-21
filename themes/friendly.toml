@@ -1,0 +1,73 @@
+# Alakai XP theme tokens: Friendly = bright, glassy and round; big and easy to read.
+name = "Friendly"
+id = "friendly"
+default = true
+description = "Glossy sky-blue glass, big round buttons and a sunny meadow. Easy to read."
+
+[font]
+family = "Nunito"
+title_family = "Nunito"
+size = 14
+min_size = 14
+title_size = 15
+start_label_style = "bold"
+
+[taskbar]
+height = 42
+bg = "#1E63DA"
+fg = "#FFFFFF"
+
+[start]
+bg = "#2DB84F"
+fg = "#FFFFFF"
+shape = "pill"
+
+[titlebar]
+height = 36
+bg = "#2F7DF0"
+fg = "#FFFFFF"
+close = "#F04848"
+
+[window]
+frame_width = 3
+frame = "#2A6EE0"
+body = "#F4F8FF"
+base = "#FFFFFF"
+toolbar = "#EAF2FF"
+text = "#1F2D46"
+outline = ""
+outline_width = 0
+shadow = "none"
+
+[menu]
+header = "#2F7DF0"
+footer = "#1E63DA"
+right_column = "#E6F0FF"
+left_column = "#FFFFFF"
+selection = "#2F7DF0"
+selection_fg = "#FFFFFF"
+
+[radius]
+button = 10
+window_top = 14
+window_bottom = 10
+menu_top = 18
+tile = 18
+
+[icons]
+set = "friendly"
+size = 48
+label = "pill"
+label_bg = "#0E2A66"
+label_bg_alpha = 0.55
+
+[login]
+bg = "#2468E0"
+bands = ""
+gradient = ["#5BB2FF", "#1E5FD6"]
+tile_bg = "#FFFFFF"
+tile_selected = "#E3EEFF"
+
+[wallpaper]
+name = "Sunny Meadow"
+file = "sunny-meadow.png"

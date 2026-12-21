@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Alakai XP: Fortnite mode (Easy Anti-Cheat Linux v2), run as root through pkexec.
+#
+#   alakai-fortnite-setup setup [--always]   set it up (needs internet, Secure Boot in Setup Mode
+#                                            or already set up); --always makes Fortnite mode the
+#                                            normal start
+#   alakai-fortnite-setup boot                restart once into Fortnite mode
+#   alakai-fortnite-setup always on|off       Fortnite mode as the normal start, or not
+#
+# Fortnite's anti-cheat only runs on a kernel signed by CachyOS, started with Secure Boot on.
+# CachyOS's own eac-setup does the work (keys, signed kernel, signed systemd-boot, boot entry).
+# It ships in the cachyos-settings package, which would also switch DNS to systemd-resolved,
+# so only the two scripts are taken out of the package (pacman checks its signature).
+set -euo pipefail
+
+BIN=/usr/local/bin
+ENTRY=cachyos-eac.conf
+READY=/var/lib/alakai-xp/fortnite-ready   # the ESP (/boot) is not readable by the user
+
+say() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+die() { printf '\n\033[1;31mProblem: %s\033[0m\n' "$*" >&2; exit 1; }
+
+[ "$(id -u)" -eq 0 ] || die "This needs the administrator password (run it through pkexec)."
+
+get_scripts() {
+  say "Getting CachyOS's Easy Anti-Cheat setup"
+  pacman -Sw --noconfirm cachyos-settings
+  local pkg tmp
+  pkg=$(ls -t /var/cache/pacman/pkg/cachyos-settings-*.pkg.tar.zst 2>/dev/null | head -1)
+  [ -n "$pkg" ] || die "cachyos-settings was not downloaded."
+  tmp=$(mktemp -d)
+  bsdtar -xf "$pkg" -C "$tmp" usr/bin/eac-setup usr/bin/eac-status
+  install -m755 "$tmp/usr/bin/eac-setup" "$BIN/eac-setup"
+  install -m755 "$tmp/usr/bin/eac-status" "$BIN/eac-status"
+  rm -rf "$tmp"
+}
+
+set_always() {
+  if [ "$1" = on ]; then
+    bootctl set-default "$ENTRY"
+    echo always > "$READY"
+    echo "Alakai XP now starts in Fortnite mode."
+  else
+    bootctl set-default ""
+    : > "$READY"
+    echo "Alakai XP now starts normally."
+  fi
+}
+
+case "${1:-}" in
+  setup)
+    always=0; [ "${2:-}" = --always ] && always=1
+    say "Checking the internet"
+    curl -fsSI --max-time 15 -o /dev/null https://cdn77.cachyos.org/repo/x86_64/cachyos/cachyos.db || die "No internet. Connect to Wi-Fi first."
+    say "Updating Alakai XP first (the Fortnite kernel must match the rest)"
+    pacman -Syu --noconfirm
+    get_scripts
+    say "Running eac-setup"
+    "$BIN/eac-setup" -y
+    # eac-setup adds its own menu item; the Games window does that job here
+    rm -f /usr/local/share/applications/cachyos-eac-boot.desktop
+    install -Dm644 /dev/null "$READY"
+    if [ "$always" -eq 1 ]; then
+      say "Making Fortnite mode the normal start"
+      set_always on
+    fi
+    say "Done"
+    ;;
+  boot)
+    [ -x "$BIN/eac-setup" ] || die "Fortnite mode is not set up yet."
+    exec "$BIN/eac-setup" boot
+    ;;
+  always)
+    [ -f "$READY" ] || die "Fortnite mode is not set up yet."
+    set_always "${2:-on}"
+    ;;
+  *)
+    sed -n 's/^#   //p' "$0"; exit 1 ;;
+esac

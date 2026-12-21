@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Control Panel
+Comment=Themes, Wi-Fi, sound and more
+Exec=alakai-control-panel
+Icon=alakai-control-panel
+Categories=Settings;

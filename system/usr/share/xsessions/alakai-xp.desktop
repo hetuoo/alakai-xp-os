@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Alakai XP
+Comment=The Alakai XP desktop
+Exec=/usr/local/bin/alakai-session
+Type=Application
+DesktopNames=XFCE

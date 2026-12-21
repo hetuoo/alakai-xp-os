@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-keyboard-shortcuts" version="1.0">
+  <property name="commands" type="empty">
+    <property name="custom" type="empty">
+      <property name="override" type="bool" value="true"/>
+      <property name="Super_L" type="string" value="alakai start"/>
+      <property name="&lt;Primary&gt;Escape" type="string" value="alakai start"/>
+      <property name="&lt;Super&gt;e" type="string" value="thunar"/>
+      <property name="&lt;Super&gt;h" type="string" value="alakai-helper"/>
+      <property name="&lt;Primary&gt;&lt;Alt&gt;t" type="string" value="xfce4-terminal"/>
+      <property name="&lt;Primary&gt;&lt;Alt&gt;Delete" type="string" value="alakai turnoff"/>
+      <property name="XF86PowerOff" type="string" value="alakai turnoff"/>
+    </property>
+  </property>
+</channel>

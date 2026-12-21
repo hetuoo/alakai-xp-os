@@ -1,0 +1,7 @@
+#!/bin/sh
+# Root helper (sudoers allows it without a password): make the login screen
+# follow the theme the user picked. Only the three theme names are accepted.
+case "$1" in classic|friendly|cartoon) ;; *) echo "unknown theme" >&2; exit 2 ;; esac
+install -d -m755 /var/lib/alakai-xp
+printf '%s\n' "$1" > /var/lib/alakai-xp/login-theme
+chmod 644 /var/lib/alakai-xp/login-theme

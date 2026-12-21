@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Detects this computer's hardware and installs the right drivers with
+# CachyOS's chwd. Run by Setup on the new system and once more at first boot
+# (alakai-hwdetect.service). Safe to run again by hand: sudo alakai-hwdetect
+set -u
+LOG=/var/log/alakai-hwdetect.log
+exec > >(tee -a "$LOG") 2>&1
+echo "=== alakai-hwdetect $(date -Is) ${1:-}"
+echo "--- CPU";      lscpu | grep -E 'Model name|^CPU\(s\)'
+echo "--- PCI";      lspci -nn | grep -E -i 'vga|3d|display|network|ethernet|audio' || true
+echo "--- x86-64 level"; /usr/lib/ld-linux-x86-64.so.2 --help 2>/dev/null | grep -E 'x86-64-v[234] \(supported' || true
+
+# chwd installs from the repos; give the network a little time (first boot)
+if [[ "${1:-}" == "--install" ]]; then
+  echo "running inside Setup: using the drivers already on the system"
+elif [[ "${1:-}" == "--firstboot" ]]; then
+  command -v nm-online >/dev/null && nm-online -q -t 90 || echo "no network yet; chwd uses what is already installed"
+fi
+ok=0
+if command -v chwd >/dev/null; then
+  chwd --list || true
+  if chwd --autoconfigure; then ok=1
+  else echo "chwd could not finish (offline?). It tries again at the next start, or run: sudo alakai-hwdetect"; fi
+fi
+# never the old Intel X driver: the built-in modesetting driver is better on UHD 630
+pacman -Q xf86-video-intel >/dev/null 2>&1 && pacman -Rns --noconfirm xf86-video-intel
+# only a finished run counts; otherwise alakai-hwdetect.service tries again next boot
+[[ $ok == 1 ]] && install -d /var/lib/alakai-xp && touch /var/lib/alakai-xp/hwdetect.done
+exit 0

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Games
+Comment=Steam, Epic Games and Game mode
+Exec=alakai-games
+Icon=alakai-games
+Categories=Game;

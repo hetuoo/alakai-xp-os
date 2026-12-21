@@ -1,0 +1,52 @@
+# Alakai XP boot screen: black, the logo, the name, and three blocks moving
+# through a rounded bar (like the classic boot screen). No fades.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+cx = Window.GetX() + Window.GetWidth() / 2;
+cy = Window.GetY() + Window.GetHeight() / 2;
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetPosition(cx - logo.image.GetWidth() / 2, cy - logo.image.GetHeight() / 2 - 60, 1);
+
+title.image = Image("title.png");
+title.sprite = Sprite(title.image);
+title.sprite.SetPosition(cx - title.image.GetWidth() / 2, cy + logo.image.GetHeight() / 2 - 50, 1);
+
+bar.image = Image("bar.png");
+bar.sprite = Sprite(bar.image);
+bar.x = cx - bar.image.GetWidth() / 2;
+bar.y = cy + logo.image.GetHeight() / 2 + 40;
+bar.sprite.SetPosition(bar.x, bar.y, 1);
+
+block.image = Image("block.png");
+for (i = 0; i < 3; i++) {
+  blocks[i] = Sprite(block.image);
+  blocks[i].SetZ(2);
+}
+tick = 0;
+
+fun refresh() {
+  tick++;
+  span = bar.image.GetWidth() + 40;
+  for (i = 0; i < 3; i++) {
+    pos = ((tick * 3) + i * 16) % span - 40;
+    if (pos < 4 || pos > bar.image.GetWidth() - 16)
+      blocks[i].SetOpacity(0);
+    else
+      blocks[i].SetOpacity(1);
+    blocks[i].SetPosition(bar.x + pos, bar.y + 4, 2);
+  }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# password prompt (only if a disk is ever encrypted)
+fun display_password(prompt, bullets) {
+  msg.image = Image.Text(prompt + "  " + bullets, 1, 1, 1);
+  msg.sprite = Sprite(msg.image);
+  msg.sprite.SetPosition(cx - msg.image.GetWidth() / 2, bar.y + 50, 3);
+}
+Plymouth.SetDisplayPasswordFunction(display_password);
+fun display_normal() { if (msg.sprite) msg.sprite.SetOpacity(0); }
+Plymouth.SetDisplayNormalFunction(display_normal);

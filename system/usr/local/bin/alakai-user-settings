@@ -1,0 +1,5 @@
+#!/bin/sh
+# Control Panel > Users and password
+exec xfce4-terminal --title="Change my password" --hold -x sh -c '
+echo "Change your password."; echo "First type the password you use now, then the new one twice."; echo
+passwd'

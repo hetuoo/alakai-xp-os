@@ -1,0 +1,24 @@
+# Alakai XP: only NetworkManager, Bluetooth on demand, fstrim weekly.
+# (systemd applies presets at first boot, so this is what keeps the list short.)
+enable NetworkManager.service
+enable fstrim.timer
+enable alakai-keyring.service
+enable alakai-hwdetect.service
+enable lightdm.service
+disable systemd-networkd.service
+disable systemd-networkd.socket
+disable systemd-networkd-wait-online.service
+disable systemd-resolved.service
+disable systemd-timesyncd.service
+disable systemd-homed.service
+disable systemd-homed-activate.service
+disable systemd-userdbd.socket
+disable systemd-nsresourced.socket
+disable systemd-mountfsd.socket
+disable bluetooth.service
+disable ModemManager.service
+disable avahi-daemon.service
+disable avahi-daemon.socket
+disable cups.service
+disable cups.socket
+disable sshd.service

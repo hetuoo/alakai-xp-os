@@ -1,0 +1,74 @@
+# Alakai XP theme tokens: Cartoon = comic-book stickers: thick ink lines,
+# hard shadows, halftone dots and loud colours.
+name = "Cartoon"
+id = "cartoon"
+description = "Comic-book stickers: thick ink lines, pop colours, dots and a smiling sun."
+
+[font]
+family = "Fredoka"
+title_family = "Fredoka"
+size = 15
+min_size = 14
+title_size = 16
+start_label_style = "bold"
+
+[taskbar]
+height = 48
+bg = "#6C5CE7"
+fg = "#FFFFFF"
+
+[start]
+bg = "#FFD93B"
+fg = "#1E1E2E"
+shape = "pill"
+
+[titlebar]
+height = 40
+bg = "#FF8A3D"
+fg = "#1E1E2E"
+close = "#FF4D6D"
+
+[window]
+frame_width = 3
+frame = "#1E1E2E"
+body = "#FFFBEF"
+base = "#FFFFFF"
+toolbar = "#FFF0C2"
+text = "#1E1E2E"
+outline = "#1E1E2E"
+outline_width = 3
+shadow = "hard"
+shadow_offset = 5
+
+[menu]
+header = "#6C5CE7"
+footer = "#6C5CE7"
+right_column = "#FFF3C4"
+left_column = "#FFFBEF"
+selection = "#FFD93B"
+selection_fg = "#1E1E2E"
+
+[radius]
+button = 10
+window_top = 18
+window_bottom = 14
+menu_top = 20
+tile = 18
+
+[icons]
+set = "cartoon"
+size = 48
+label = "sticker"
+label_bg = "#1E1E2E"
+label_bg_alpha = 1.0
+
+[login]
+bg = "#6C5CE7"
+bands = ""
+gradient = []
+tile_bg = "#FFFFFF"
+tile_selected = "#FFD93B"
+
+[wallpaper]
+name = "Comic Town"
+file = "bouncy-hills.png"

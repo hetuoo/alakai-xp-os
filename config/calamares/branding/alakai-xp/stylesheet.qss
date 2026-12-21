@@ -1,0 +1,10 @@
+/* Alakai XP Setup: the Friendly theme's colours, big buttons */
+QWidget { font-family: "Nunito"; font-size: 14px; color: #24324A; }
+QPushButton { background: #FFFFFF; border: 2px solid #2F74EC; border-radius: 8px; padding: 6px 18px; min-height: 26px; }
+QPushButton:hover { background: #DCE9FF; }
+QPushButton:default, QPushButton#view-button-next { background: #1A8F4F; color: #FFFFFF; border-color: #1A8F4F; }
+QPushButton:disabled { color: #9AA7BD; border-color: #C9D3E3; }
+QComboBox, QLineEdit { border: 2px solid #9AB8EE; border-radius: 8px; padding: 4px 8px; min-height: 26px; background: #FFFFFF; }
+QProgressBar { border: 2px solid #2F74EC; border-radius: 8px; background: #EEF4FF; height: 22px; text-align: center; }
+QProgressBar::chunk { background: #1A8F4F; border-radius: 6px; }
+#sidebarApp { background: #2468E0; }

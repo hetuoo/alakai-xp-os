@@ -1,0 +1,14 @@
+[Unit]
+Description=Alakai XP: detect hardware and install drivers (first boot)
+ConditionPathExists=!/var/lib/alakai-xp/hwdetect.done
+ConditionPathExists=!/run/archiso
+After=NetworkManager.service alakai-keyring.service
+Wants=alakai-keyring.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/alakai-hwdetect --firstboot
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target

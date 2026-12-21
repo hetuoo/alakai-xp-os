@@ -1,0 +1,16 @@
+[Unit]
+Description=Alakai XP: set up the package signing keys (Arch + CachyOS), once
+ConditionPathExists=!/var/lib/alakai-xp/keyring.done
+ConditionPathExists=!/run/archiso
+Before=alakai-hwdetect.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/pacman-key --init
+ExecStart=/usr/bin/pacman-key --populate archlinux cachyos
+ExecStartPost=/usr/bin/install -d /var/lib/alakai-xp
+ExecStartPost=/usr/bin/touch /var/lib/alakai-xp/keyring.done
+
+[Install]
+WantedBy=multi-user.target

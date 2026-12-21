@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Alakai XP
+Description=Alakai XP boot screen
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/alakai-xp
+ScriptFile=/usr/share/plymouth/themes/alakai-xp/alakai-xp.script

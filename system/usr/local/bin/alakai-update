@@ -1,0 +1,6 @@
+#!/bin/sh
+# Control Panel > Updates: update everything in a terminal the child can watch.
+exec xfce4-terminal --title="Updates" --hold -x sh -c '
+echo "Getting the newest version of everything..."; echo
+sudo pacman -Syu && { command -v flatpak >/dev/null && flatpak update -y; }
+echo; echo "All done! You can close this window."'

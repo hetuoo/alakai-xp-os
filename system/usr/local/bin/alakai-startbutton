@@ -1,0 +1,9 @@
+#!/bin/sh
+# xfce4-genmon-plugin script: the taskbar Start button for the current theme.
+T=$(cat "${XDG_CONFIG_HOME:-$HOME/.config}/alakai-xp/theme" 2>/dev/null)
+case "$T" in classic|friendly|cartoon) ;; *) T=friendly ;; esac
+DPI=$(xrdb -query 2>/dev/null | awk '/^Xft.dpi:/{print int($2)}')
+S=""; [ "${DPI:-96}" -lt 110 ] && S="-100"
+cat <<XML
+<img>/usr/share/alakai-xp/themes/$T/start$S.png</img><click>alakai start</click><tool>Click here to begin</tool>
+XML
