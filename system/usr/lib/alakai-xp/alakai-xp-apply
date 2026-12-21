@@ -50,7 +50,7 @@ apply() {
   install -d -m700 /var/lib/alakai-xp
   local priv
   priv="$(mktemp -d /var/lib/alakai-xp/apply.XXXXXX)"
-  trap 'rm -rf "$priv"' EXIT
+  trap "rm -rf -- '$priv'" EXIT   # expanded now: priv is local and gone by exit
   rsync -rl --chmod=D755,Fgo-w -- "$stage/" "$priv/root/"
 
   # 2. check it: only /etc and /usr, plain files, links and folders
