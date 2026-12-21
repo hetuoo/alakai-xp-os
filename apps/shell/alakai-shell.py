@@ -126,15 +126,43 @@ class StartMenu(Gtk.Window):
         self.connect("focus-out-event", lambda *a: self.hide_soon())
         self.connect("key-press-event", self.on_key)
         self.connect("button-press-event", self.on_outside)
-        self.connect("hide", lambda *_a: self.ungrab())
-        self.connect("size-allocate", lambda *_a: self.reshape())
+        self.connect("hide", lambda *_a: (self.ungrab(), setattr(self, "_anchor", None)))
+        self.connect("size-allocate", self.on_size)
         self.add_events(Gdk.EventMask.BUTTON_PRESS_MASK)
         self._seat = None
+        self._anchor = None     # (left x, bottom y): the menu's bottom-left corner
+        self._placed = None     # the top-left we last asked for
         self.build()
+
+    def on_size(self, *_a):
+        self.reshape()
+        # the real height can arrive after the window is shown: keep the bottom
+        # edge on the taskbar by moving the top, never by letting it drift
+        if self._anchor and self.get_visible():
+            self.place(*self.get_size())
 
     def reshape(self):
         if self.get_realized():
             shape_top(self, int(self.t["radius"]["menu_top"]))
+
+    @staticmethod
+    def taskbar_top(t, s):
+        """Where the taskbar starts: the bottom of the monitor's work area (the
+        screen minus the xfce4-panel strut), so it is the panel's real height.
+        Only when no panel has reserved space yet, fall back to the tokens."""
+        disp = Gdk.Display.get_default()
+        mon = disp.get_primary_monitor() or disp.get_monitor(0)
+        geo, wa = mon.get_geometry(), mon.get_workarea()
+        if (wa.x, wa.y, wa.width, wa.height) != (geo.x, geo.y, geo.width, geo.height):
+            return geo.x, wa.y + wa.height
+        return geo.x, geo.y + geo.height - ui.px(t["taskbar"]["height"], s)
+
+    def place(self, w, h):
+        x, bottom = self._anchor
+        pos = (x, bottom - h)
+        if pos != self._placed:
+            self._placed = pos
+            self.move(*pos)
 
     def build(self):
         for c in self.get_children():
@@ -296,13 +324,15 @@ class StartMenu(Gtk.Window):
             self.hide()
             return
         self.build()
-        disp = Gdk.Display.get_default()
-        mon = disp.get_primary_monitor() or disp.get_monitor(0)
-        geo = mon.get_geometry()
-        taskbar = ui.px(self.t["taskbar"]["height"], self.s)
-        self.show_all()
-        w, h = self.get_size()
-        self.move(geo.x, geo.y + geo.height - taskbar - h)
+        # measure the new contents before showing (get_size() would still hold
+        # the last menu's size), then put it in place while it is still hidden,
+        # so it maps right there in one go: bottom-left corner on the taskbar
+        _min, nat = self.get_preferred_size()
+        self.resize(nat.width, nat.height)
+        self._anchor = self.taskbar_top(self.t, self.s)
+        self._placed = None
+        self.place(nat.width, nat.height)
+        self.show()
         self.present()
         GLib.timeout_add(60, self.grab)
 
